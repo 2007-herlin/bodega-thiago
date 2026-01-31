@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thiago OS | Panel de Control</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #030712; --panel: #0f172a; --accent: #3b82f6; --border: #1e293b; --text: #f1f5f9; }
+        body { background-color: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; height: 100vh; display: flex; flex-direction: column; overflow: hidden; margin: 0; }
+        
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .glass-panel { background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(12px); border: 1px solid var(--border); }
+        
+        .table-container { flex-grow: 1; max-height: 58vh; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+        .table-container::-webkit-scrollbar { width: 4px; }
+        .table-container::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        
+        table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+        thead th { position: sticky; top: 0; background: #1e293b; color: #94a3b8; font-size: 9px; font-weight: 700; padding: 12px 5px; text-align: center; border-bottom: 1px solid var(--border); z-index: 20; text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        td { padding: 8px 5px; text-align: center; font-size: 10px; color: #cbd5e1; border-bottom: 1px solid #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        tbody tr { transition: all 0.2s; cursor: pointer; }
+        tbody tr:hover { background: rgba(59, 130, 246, 0.08); }
+        .selected-row { background: rgba(59, 130, 246, 0.2) !important; color: #fff !important; }
+        .row-blocked { opacity: 0.25; filter: grayscale(1); }
+
+        .input-field { background: #1e293b; border: 1px solid #334155; color: #f8fafc; padding: 7px 12px; font-size: 11px; border-radius: 6px; outline: none; transition: border 0.3s, box-shadow 0.3s; }
+        .input-field:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+        .btn-update { background: var(--accent); color: white; font-weight: 700; padding: 0 20px; font-size: 10px; text-transform: uppercase; border-radius: 6px; transition: all 0.2s; height: 32px; display: flex; align-items: center; justify-content: center; }
+        .btn-update:hover { filter: brightness(1.2); transform: translateY(-1px); }
+
+        #notification-box { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; flex-direction: column; gap: 8px; }
+        .toast { padding: 10px 20px; border-radius: 6px; font-size: 11px; font-weight: 600; color: white; display: flex; align-items: center; gap: 10px; min-width: 300px; animation: fadeInUp 0.3s ease-out; box-shadow: 0 8px 16px rgba(0,0,0,0.4); }
+        .toast-success { background: #10b981; border: 1px solid #059669; }
+        .toast-error { background: #ef4444; border: 1px solid #b91c1c; }
+        .toast-info { background: #3b82f6; border: 1px solid #2563eb; }
+        @keyframes fadeInUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    </style>
+</head>
+<body class="p-6">
+
+    <div id="notification-box"></div>
+
+    <div class="flex justify-between items-center mb-6 border-b border-gray-800 pb-4">
+        <div>
+            <h1 class="text-2xl font-black tracking-tight text-white uppercase italic">bodega<span class="text-blue-500">thiago</span></h1>
+            <p class="text-[8px] mono text-blue-400 tracking-[0.4em] uppercase">Módulo de Gestión de Inventario</p>
+        </div>
+        <div class="flex items-center gap-12">
+            <div class="text-right">
+                <span class="text-[9px] text-gray-500 font-bold uppercase tracking-widest">Inversión Total</span>
+                <p id="totalInv" class="text-2xl font-bold mono text-emerald-400 leading-none mt-1">S/ 0.00</p>
+            </div>
+            <button onclick="exportPDF()" class="bg-red-600 hover:bg-red-500 text-white px-5 py-2 text-[10px] font-black uppercase rounded flex items-center transition-all shadow-lg shadow-red-900/20">
+                <i class="fas fa-file-pdf mr-2"></i> Generar Reporte
+            </button>
+        </div>
+    </div>
+
+    <div class="glass-panel p-4 rounded-xl flex items-end justify-center gap-6 mb-6 shadow-xl">
+        <input type="hidden" id="edit-id">
+        <div style="width: 260px;">
+            <label class="text-[9px] text-blue-400 font-bold block mb-1 uppercase tracking-wider">Producto Seleccionado</label>
+            <input type="text" id="edit-nombre" class="input-field w-full opacity-60 font-semibold" readonly placeholder="Haga clic en una fila...">
+        </div>
+        <div style="width: 110px;">
+            <label class="text-[9px] text-blue-400 font-bold block mb-1 uppercase tracking-wider">Stock Actual</label>
+            <input type="number" id="edit-stk" class="input-field w-full mono">
+        </div>
+        <div style="width: 130px;">
+            <label class="text-[9px] text-blue-400 font-bold block mb-1 uppercase tracking-wider">Precio Venta</label>
+            <input type="number" step="0.01" id="edit-venta" class="input-field w-full mono">
+        </div>
+        <div style="width: 160px;">
+            <label class="text-[9px] text-blue-400 font-bold block mb-1 uppercase tracking-wider">Estado de Venta</label>
+            <select id="edit-estado" class="input-field w-full cursor-pointer font-bold">
+                <option value="false">✔ DISPONIBLE / ACTIVO</option>
+                <option value="true">✖ BLOQUEADO / INACTIVO</option>
+            </select>
+        </div>
+        <button onclick="updateFirebase()" class="btn-update">
+            <i class="fas fa-sync-alt mr-2"></i> Guardar Cambios
+        </button>
+    </div>
+
+    <div class="bg-gray-900/50 border-x border-t border-gray-800 flex items-center px-4 py-2 rounded-t-lg">
+        <i class="fas fa-search text-[10px] text-gray-500 mr-3"></i>
+        <input type="text" id="searchInput" placeholder="BUSCAR POR SKU, NOMBRE, CATEGORÍA O PROVEEDOR..." 
+               class="bg-transparent outline-none text-[10px] w-full font-bold uppercase text-white placeholder:text-gray-700 tracking-wider">
+    </div>
+
+    <div class="table-container shadow-2xl">
+        <table id="mainTable">
+            <thead class="mono">
+                <tr>
+                    <th style="width: 85px;">Fecha</th>
+                    <th style="width: 100px;">SKU</th>
+                    <th style="width: 220px;">Producto</th>
+                    <th style="width: 120px;">Categoría</th>
+                    <th style="width: 140px;">Proveedor</th>
+                    <th style="width: 50px;">U.M</th>
+                    <th style="width: 85px;">Venc.</th>
+                    <th style="width: 60px;">Stk</th>
+                    <th style="width: 85px;">Costo</th>
+                    <th style="width: 85px;">Venta</th>
+                    <th style="width: 90px;">Alerta</th>
+                    <th style="width: 90px;">Estado</th>
+                </tr>
+            </thead>
+            <tbody id="inventoryBody" class="mono"></tbody>
+        </table>
+    </div>
+
+   <script type="module">
+    import { db, collection, onSnapshot, doc, updateDoc } from "./firebase-config.js";
+     const userRol = localStorage.getItem("userRol");
+
+     const isVendedor = userRol === "VENDEDOR";
+
+
+
+
+
+
+    let localData = []; 
+    let currentInversion = "0.00";
+    const CACHE_KEY = "inventario_cache_v1";
+     const CACHE_TIME = 1000 * 60 * 5; 
+
+
+    const showMsg = (txt, type = 'info') => {
+
+      if (isVendedor) {
+    document.getElementById('edit-stk').disabled = true;
+    document.getElementById('edit-venta').disabled = true;
+    document.getElementById('edit-estado').disabled = true;
+
+    document.querySelector('.btn-update').onclick = () => {
+        showMsg("Acceso restringido: solo lectura", "error");
+    };
+}
+
+
+
+        const box = document.getElementById('notification-box');
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+        const icon = type === 'success' ? 'fa-check-circle' : (type === 'error' ? 'fa-times-circle' : 'fa-info-circle');
+        toast.innerHTML = `<i class="fas ${icon}"></i> <span>${txt.toUpperCase()}</span>`;
+        box.appendChild(toast);
+        setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 500); }, 3000);
+    };
+
+    window.selectRow = (id) => {
+
+        if (isVendedor) {
+        showMsg("Modo solo lectura", "info");
+        return;
+    }
+        const item = localData.find(i => i.id === id);
+        if (!item) return;
+        document.getElementById('edit-id').value = id;
+        document.getElementById('edit-nombre').value = item.nombre || '';
+        document.getElementById('edit-stk').value = item.stk || 0;
+        document.getElementById('edit-venta').value = item.venta || 0;
+        document.getElementById('edit-estado').value = item.isInactive ? "true" : "false";
+        
+        document.querySelectorAll('#inventoryBody tr').forEach(r => r.classList.remove('selected-row'));
+        event.currentTarget.classList.add('selected-row');
+        showMsg("Producto Seleccionado", "info");
+    };
+
+    window.updateFirebase = async () => {
+      if (isVendedor) {
+        showMsg("No tiene permisos para modificar inventario", "error");
+        return;
+       }
+
+        const id = document.getElementById('edit-id').value;
+        if (!id) return showMsg("Seleccione un producto", "error");
+        try {
+            const productRef = doc(db, "inventario", id);
+            await updateDoc(productRef, {
+                stk: Number(document.getElementById('edit-stk').value),
+                venta: Number(document.getElementById('edit-venta').value),
+                isInactive: document.getElementById('edit-estado').value === "true"
+            });
+            showMsg("Cambios guardados", "success");
+        } catch (e) { showMsg("Error al guardar", "error"); }
+    };
+
+    function renderTable() {
+        const body = document.getElementById('inventoryBody');
+        body.innerHTML = '';
+        let totalInv = 0;
+
+        localData.forEach((item) => {
+            const tr = document.createElement('tr');
+            tr.setAttribute('onclick', `selectRow('${item.id}')`);
+            if (item.isInactive) tr.className = 'row-blocked';
+
+            const stk = parseFloat(item.stk) || 0;
+            const costo = parseFloat(item.costo) || 0;
+            if (!item.isInactive) totalInv += (stk * costo);
+
+            let alertStyle = stk <= 0 ? "text-red-500" : (stk <= 5 ? "text-orange-500" : "text-blue-400");
+            let alertTxt = stk <= 0 ? "AGOTADO" : (stk <= 5 ? "CRÍTICO" : "ÓPTIMO");
+
+           
+            tr.innerHTML = `
+                <td>${item.fecha_registro || '--'}</td>
+                <td class="text-blue-400 font-bold">${item.sku || item.id}</td>
+                <td class="text-white font-bold uppercase text-left pl-2">${item.nombre || '--'}</td>
+                <td class="uppercase">${item.cat || '--'}</td>
+                <td class="uppercase text-gray-400 text-[9px]">${item.prov_nombre || '--'}</td>
+                <td>${item.um || '--'}</td>
+                <td>${item.venc || '--'}</td>
+                <td class="text-white font-bold">${stk}</td>
+                <td>${costo.toFixed(2)}</td>
+                <td class="text-emerald-400 font-bold">${(parseFloat(item.venta)||0).toFixed(2)}</td>
+                <td class="${alertStyle} font-bold">${alertTxt}</td>
+                <td class="${item.isInactive ? 'text-red-500' : 'text-blue-500'} font-bold">
+                    ${item.isInactive ? 'INACTIVO' : 'ACTIVO'}
+                </td>
+            `;
+            body.appendChild(tr);
+        });
+        currentInversion = totalInv.toLocaleString('en-US', {minimumFractionDigits: 2});
+        document.getElementById('totalInv').innerText = `S/ ${currentInversion}`;
+    }
+   
+const cached = localStorage.getItem(CACHE_KEY);
+
+if (cached) {
+    try {
+        const parsed = JSON.parse(cached);
+        if (Date.now() - parsed.time < CACHE_TIME) {
+            localData = parsed.data;
+            renderTable(); 
+        }
+    } catch (e) {
+        console.warn("Cache corrupto, se ignora");
+    }
+}
+
+
+   onSnapshot(collection(db, "inventario"), (snap) => {
+    const freshData = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+   
+    if (JSON.stringify(freshData) !== JSON.stringify(localData)) {
+        localData = freshData;
+        renderTable();
+
+       
+        localStorage.setItem(CACHE_KEY, JSON.stringify({
+            time: Date.now(),
+            data: freshData
+        }));
+    }
+});
+
+  window.exportPDF = () => {
+       if (isVendedor) {
+        showMsg("No autorizado para exportar reportes", "error");
+        return;
+    }
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p', 'mm', 'a4');
+
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 20;
+    let yPos = margin;
+    const lineHeight = 6;
+
+    const activos = localData.filter(i => !i.isInactive);
+    const bloqueados = localData.filter(i => i.isInactive);
+    const now = new Date();
+
+    const fechaFormat = now.toLocaleDateString('es-PE', {
+        day: '2-digit',
+        month: 'long',
+        year: 'numeric'
+    }).toUpperCase();
+
+    const horaFormat = now.toLocaleTimeString('es-PE', {
+        hour: '2-digit',
+        minute: '2-digit'
+    });
+
+    doc.setFillColor(3, 7, 18);
+    doc.rect(0, 0, pageWidth, 4, 'F');
+
+    doc.setFontSize(24);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(15, 23, 42);
+    doc.text("BODEGA THIAGO", pageWidth / 2, 25, { align: 'center' });
+
+    doc.setFontSize(12);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(71, 85, 105);
+    doc.text("INVENTARIO Y CONTROL DE STOCK", pageWidth / 2, 32, { align: 'center' });
+
+    doc.setDrawColor(59, 130, 246);
+    doc.setLineWidth(0.5);
+    doc.line(margin, 38, pageWidth - margin, 38);
+
+    doc.setFontSize(9);
+    doc.setTextColor(100, 116, 139);
+    doc.text(`FECHA DE EMISIÓN: ${fechaFormat}`, pageWidth / 2, 45, { align: 'center' });
+    doc.text(`HORA DE EMISIÓN: ${horaFormat}`, pageWidth / 2, 50, { align: 'center' });
+
+    const badgeWidth = 80;
+    const badgeX = (pageWidth - badgeWidth) / 2;
+    doc.setFillColor(30, 41, 59);
+    doc.roundedRect(badgeX, 55, badgeWidth, 15, 3, 3, 'F');
+
+    doc.setFontSize(8);
+    doc.setTextColor(255, 255, 255);
+    doc.text("INVERSIÓN TOTAL ACTIVA", pageWidth / 2, 61, { align: 'center' });
+
+    doc.setFontSize(14);
+    doc.setTextColor(52, 211, 153);
+    doc.text(`S/ ${currentInversion}`, pageWidth / 2, 68, { align: 'center' });
+
+    yPos = 80;
+
+    const totalProductos = localData.length;
+    const totalActivos = activos.length;
+    const totalBloqueados = bloqueados.length;
+    const porcentajeActivos = totalProductos > 0
+        ? Math.round((totalActivos / totalProductos) * 100)
+        : 0;
+
+    doc.setFillColor(248, 250, 252);
+    doc.rect(margin, yPos, pageWidth - (margin * 2), 25, 'F');
+    doc.setDrawColor(226, 232, 240);
+    doc.setLineWidth(0.2);
+    doc.rect(margin, yPos, pageWidth - (margin * 2), 25);
+
+    doc.setFontSize(11);
+    doc.setTextColor(15, 23, 42);
+    doc.setFont("helvetica", "bold");
+    doc.text("RESUMEN ESTADÍSTICO", margin + 10, yPos + 8);
+
+    doc.setDrawColor(59, 130, 246);
+    doc.setLineWidth(0.5);
+    doc.line(margin + 10, yPos + 10, margin + 60, yPos + 10);
+
+    doc.setFontSize(9);
+    doc.setFont("helvetica", "normal");
+    doc.setTextColor(71, 85, 105);
+
+    const col1 = margin + 10;
+    const col2 = col1 + 60;
+    const col3 = col2 + 60;
+
+    doc.text(`Total de productos: ${totalProductos}`, col1, yPos + 18);
+    doc.text(`Productos activos: ${totalActivos}`, col2, yPos + 18);
+    doc.text(`Productos bloqueados: ${totalBloqueados}`, col3, yPos + 18);
+
+    doc.text(`Porcentaje activo: ${porcentajeActivos}%`, col1, yPos + 25);
+
+    const valorTotalStock = activos.reduce((sum, i) => {
+        const stock = parseFloat(i.stk) || 0;
+        const costo = parseFloat(i.costo) || 0;
+        return sum + (stock * costo);
+    }, 0);
+
+    doc.text(`Valor total del stock: S/ ${valorTotalStock.toFixed(2)}`, col2, yPos + 25);
+
+    yPos += 35;
+
+    if (activos.length > 0) {
+        doc.setFontSize(12);
+        doc.setTextColor(15, 23, 42);
+        doc.setFont("helvetica", "bold");
+        doc.text("DETALLE DE INVENTARIO ACTIVO", pageWidth / 2, yPos, { align: 'center' });
+        yPos += 8;
+
+        const tableData = activos.map(i => {
+            const costo = parseFloat(i.costo) || 0;
+            const venta = parseFloat(i.venta) || 0;
+            const margen = costo > 0 ? ((venta - costo) / costo * 100).toFixed(1) : '0.0';
+
+            return [
+                i.sku || i.id,
+                (i.nombre || '--').toUpperCase(),
+                (i.cat || '--').toUpperCase(),
+                (i.prov_nombre || '--').toUpperCase(),
+                i.stk || 0,
+                `S/ ${costo.toFixed(2)}`,
+                `S/ ${venta.toFixed(2)}`,
+                `${margen}%`
+            ];
+        });
+
+        const totalStock = activos.reduce((sum, i) => sum + (parseFloat(i.stk) || 0), 0);
+        const totalCosto = activos.reduce((sum, i) => sum + (parseFloat(i.costo) || 0), 0);
+        const totalVenta = activos.reduce((sum, i) => sum + (parseFloat(i.venta) || 0), 0);
+
+        tableData.push([
+            'TOTALES',
+            '',
+            '',
+            '',
+            totalStock,
+            `S/ ${totalCosto.toFixed(2)}`,
+            `S/ ${totalVenta.toFixed(2)}`,
+            `${totalCosto > 0 ? (((totalVenta - totalCosto) / totalCosto * 100).toFixed(1)) : '0.0'}%`
+        ]);
+
+      doc.autoTable({
+    startY: yPos,
+    head: [['SKU', 'PRODUCTO', 'CATEGORÍA', 'PROVEEDOR', 'STOCK', 'COSTO', 'VENTA', 'MARGEN']],
+    body: tableData,
+    margin: { left: margin, right: margin },
+    tableWidth: pageWidth - (margin * 2),
+    styles: {
+        fontSize: 7,
+        cellPadding: 3
+    },
+    headStyles: {
+        fontSize: 7
+    },
+    bodyStyles: {
+        fontSize: 6
+    }
+});
+
+yPos = doc.lastAutoTable.finalY + 10;
+
+
+    showMsg("Reporte PDF generado correctamente", "success");
+
+    const nombreArchivo = `INVENTARIO_THIAGO_${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}.pdf`;
+
+    setTimeout(() => {
+        doc.save(nombreArchivo);
+    }, 800);
+};
+  }
+</script>
+</body>
+</html>

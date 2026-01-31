@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Thiago OS | Gestión Anual de Horarios</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #05070a;
+            --card: #0f172a;
+            --accent: #3b82f6;
+            --border: rgba(59, 130, 246, 0.2);
+            --text-dim: #94a3b8;
+            --success: #10b981;
+            --danger: #ef4444;
+        }
+
+        body {
+            background: var(--bg);
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .toolbar {
+            width: 95%;
+            max-width: 1400px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card);
+            padding: 15px 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 20px;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .selectors { display: flex; gap: 10px; align-items: center; }
+
+        .btn {
+            padding: 10px 18px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-transform: uppercase;
+            transition: 0.3s;
+        }
+
+        .btn-save { background: var(--success); color: white; box-shadow: 0 4px 14px rgba(16, 185, 129, 0.3); }
+        .btn-print { background: var(--accent); color: white; }
+
+        select.pro-input {
+            background: #1e293b;
+            color: white;
+            border: 1px solid var(--border);
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            outline: none;
+        }
+
+        .table-viewport {
+            width: 95%;
+            max-width: 1400px;
+            background: var(--card);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow-x: auto;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        table {
+            width: 100%;
+            min-width: 1200px;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: rgba(59, 130, 246, 0.05);
+            color: var(--accent);
+            font-size: 10px;
+            text-transform: uppercase;
+            padding: 12px 5px;
+            border: 1px solid var(--border);
+        }
+
+        td {
+            border: 1px solid var(--border);
+            padding: 8px 4px;
+            text-align: center;
+        }
+
+        .worker-name { color: white; font-weight: 700; font-size: 12px; display: block; }
+        .worker-role { font-size: 9px; color: var(--text-dim); text-transform: uppercase; }
+
+        .time-input {
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid #334155;
+            color: #fff;
+            width: 42px;
+            font-size: 10px;
+            text-align: center;
+            border-radius: 4px;
+            padding: 3px 0;
+        }
+
+        .time-input:focus { border-color: var(--accent); outline: none; }
+
+        .shift-sel {
+            background: transparent;
+            color: var(--accent);
+            border: none;
+            font-weight: bold;
+            font-size: 10px;
+            cursor: pointer;
+        }
+
+        .day-sep { border-right: 2px solid var(--accent) !important; }
+
+        #load-overlay {
+            position: fixed; top: 20px; right: 20px;
+            padding: 10px 20px; border-radius: 50px;
+            background: var(--success); font-size: 11px; font-weight: bold;
+            display: none; z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="load-overlay"><i class="fas fa-sync fa-spin"></i> SINCRONIZANDO...</div>
+
+    <div class="toolbar">
+        <div class="selectors">
+            <select id="sel-mes" class="pro-input">
+                <option value="01">ENERO</option><option value="02">FEBRERO</option>
+                <option value="03">MARZO</option><option value="04">ABRIL</option>
+                <option value="05">MAYO</option><option value="06">JUNIO</option>
+                <option value="07">JULIO</option><option value="08">AGOSTO</option>
+                <option value="09">SETIEMBRE</option><option value="10">OCTUBRE</option>
+                <option value="11">NOVIEMBRE</option><option value="12">DICIEMBRE</option>
+            </select>
+            <select id="sel-semana" class="pro-input">
+                <option value="S1">SEMANA 1</option><option value="S2">SEMANA 2</option>
+                <option value="S3">SEMANA 3</option><option value="S4">SEMANA 4</option>
+                <option value="S5">SEMANA 5</option>
+            </select>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-save" onclick="guardarCicloAnual()">
+                <i class="fas fa-cloud-upload-alt"></i> Guardar en Base de Datos
+            </button>
+            <button class="btn btn-print" onclick="window.print()">
+                <i class="fas fa-file-pdf"></i> Exportar
+            </button>
+        </div>
+    </div>
+
+    <div class="table-viewport">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
+            <div>
+                <h2 style="margin:0; letter-spacing: 1px;">BODEGA THIAGO <span style="color:var(--accent)">S.A.</span></h2>
+                <span style="font-size: 9px; color: var(--text-dim);">SISTEMA DE ASISTENCIA Y PLANIFICACIÓN PRO</span>
+            </div>
+            <div style="text-align: right; font-size: 11px; font-weight: bold;">
+                ID REGISTRO: <span id="reg-id" style="color:var(--accent)">---</span>
+            </div>
+        </div>
+
+        <table id="main-table">
+            <thead>
+                <tr>
+                    <th rowspan="2">COLABORADOR</th>
+                    <th colspan="3" class="day-sep">LUNES</th>
+                    <th colspan="3" class="day-sep">MARTES</th>
+                    <th colspan="3" class="day-sep">MIÉRCOLES</th>
+                    <th colspan="3" class="day-sep">JUEVES</th>
+                    <th colspan="3" class="day-sep">VIERNES</th>
+                    <th colspan="3" class="day-sep">SÁBADO</th>
+                    <th colspan="3">DOMINGO</th>
+                </tr>
+                <tr>
+                    <th>T</th><th>E</th><th class="day-sep">S</th>
+                    <th>T</th><th>E</th><th class="day-sep">S</th>
+                    <th>T</th><th>E</th><th class="day-sep">S</th>
+                    <th>T</th><th>E</th><th class="day-sep">S</th>
+                    <th>T</th><th>E</th><th class="day-sep">S</th>
+                    <th>T</th><th>E</th><th class="day-sep">S</th>
+                    <th>T</th><th>E</th><th>S</th>
+                </tr>
+            </thead>
+            <tbody id="render-area"></tbody>
+        </table>
+    </div>
+
+<script type="module">
+ 
+    import { db } from "./firebase-config.js";
+    import { 
+        collection, 
+        getDocs, 
+        query, 
+        where, 
+        doc, 
+        setDoc 
+    } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const renderArea = document.getElementById('render-area');
+
+
+    function actualizarFechasCabecera() {
+        const hoy = new Date();
+        const lunesActual = new Date(hoy);
+        const diaIndex = hoy.getDay() === 0 ? 6 : hoy.getDay() - 1;
+        lunesActual.setDate(hoy.getDate() - diaIndex);
+
+        const diasSemanas = document.querySelectorAll('thead tr:first-child th:not(:first-child)');
+        diasSemanas.forEach((th, i) => {
+            const fechaDia = new Date(lunesActual);
+            fechaDia.setDate(lunesActual.getDate() + i);
+            const formatoFecha = fechaDia.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' });
+            const nombres = ["LUNES", "MARTES", "MIÉRCOLES", "JUEVES", "VIERNES", "SÁBADO", "DOMINGO"];
+            th.innerHTML = `${nombres[i]} <br> <span style="font-size: 9px; color: var(--accent); font-weight: normal;">${formatoFecha}</span>`;
+        });
+    }
+
+
+    async function cargarPanelControl() {
+        actualizarIdRegistro();
+        actualizarFechasCabecera();
+        renderArea.innerHTML = ""; 
+
+        const mesSeleccionado = document.getElementById('sel-mes').value;
+        const semanaSeleccionada = document.getElementById('sel-semana').value;
+        
+        const hoy = new Date();
+        const mesActual = (hoy.getMonth() + 1).toString().padStart(2, '0');
+        const semanaActual = "S" + Math.ceil(hoy.getDate() / 7);
+
+        try {
+      
+            const snapPersonal = await getDocs(collection(db, "personal"));
+            snapPersonal.forEach(docP => crearFilaTrabajador(docP.data()));
+
+   
+            if (mesSeleccionado === mesActual && semanaSeleccionada === semanaActual) {
+                console.log("Cargando marcajes de hoy...");
+                await cargarMarcajesHoy();
+            } else {
+                console.log("Cargando historial guardado...");
+                await cargarHistorialAnual(mesSeleccionado, semanaSeleccionada);
+            }
+
+        } catch (e) { 
+            console.error("Error en sincronización:", e); 
+        }
+    }
+
+
+    async function cargarMarcajesHoy() {
+        const hoy = new Date();
+        const diaSemanaActual = (hoy.getDay() === 0) ? 6 : hoy.getDay() - 1;
+        const inicioHoy = new Date(); inicioHoy.setHours(0,0,0,0);
+        const finHoy = new Date(); finHoy.setHours(23,59,59,999);
+
+        const q = query(collection(db, "asistencia"), where("fecha", ">=", inicioHoy), where("fecha", "<=", finHoy));
+        const snap = await getDocs(q);
+
+        snap.forEach(docA => {
+            const data = docA.data();
+            const tipo = data.tipo === "ENTRADA" ? "E" : "S";
+            const fecha = data.fecha.toDate();
+            const horaStr = fecha.getHours().toString().padStart(2, '0') + ":" + 
+                            fecha.getMinutes().toString().padStart(2, '0');
+
+            const inputId = `${tipo}-${data.dni}-${diaSemanaActual}`;
+            const inputHora = document.getElementById(inputId);
+            if (inputHora) {
+                inputHora.value = horaStr;
+                inputHora.style.color = "#10b981";
+                inputHora.style.fontWeight = "bold";
+            }
+        });
+    }
+
+   
+    async function cargarHistorialAnual(mes, semana) {
+        const q = query(collection(db, "asistencia_anual"), where("mes", "==", mes), where("semana", "==", semana));
+        const snap = await getDocs(q);
+
+        snap.forEach(docH => {
+            const data = docH.data();
+            data.registros.forEach(reg => {
+                const inE = document.getElementById(`E-${data.dni}-${reg.dia}`);
+                const inS = document.getElementById(`S-${data.dni}-${reg.dia}`);
+                const fila = document.getElementById(`E-${data.dni}-${reg.dia}`)?.closest('tr');
+                
+                if (inE) inE.value = reg.entrada;
+                if (inS) inS.value = reg.salida;
+                if (fila) {
+                    const selTurno = fila.querySelectorAll('.shift-sel')[reg.dia];
+                    if (selTurno) selTurno.value = reg.turno;
+                }
+            });
+        });
+    }
+
+    function crearFilaTrabajador(p) {
+        const tr = document.createElement('tr');
+        let daysHtml = "";
+        for(let i=0; i<7; i++) {
+            daysHtml += `
+                <td><select class="shift-sel"><option>M</option><option>T</option><option>L</option></select></td>
+                <td><input type="text" id="E-${p.dni}-${i}" class="time-input" placeholder="00:00"></td>
+                <td class="${i < 6 ? 'day-sep' : ''}"><input type="text" id="S-${p.dni}-${i}" class="time-input" placeholder="00:00"></td>
+            `;
+        }
+
+        tr.innerHTML = `
+            <td style="text-align: left; min-width: 200px;">
+                <span class="worker-name">${p.nombre || 'DESCONOCIDO'}</span>
+                <span class="worker-role" style="color: var(--accent);">${p.cargo || 'VENDEDOR'}</span>
+                <div style="font-size: 9px; opacity: 0.5;">DNI: ${p.dni}</div>
+            </td>
+            ${daysHtml}
+        `;
+        renderArea.appendChild(tr);
+    }
+
+    function actualizarIdRegistro() {
+        const mes = document.getElementById('sel-mes').value;
+        const semana = document.getElementById('sel-semana').value;
+        const regIdElement = document.getElementById('reg-id');
+        if (regIdElement) regIdElement.innerText = `ID-${mes}${semana}-2026`;
+    }
+
+   
+    async function guardarCicloAnual() {
+        const mes = document.getElementById('sel-mes').value;
+        const semana = document.getElementById('sel-semana').value;
+        const overlay = document.getElementById('load-overlay');
+        
+        if(!confirm(`¿Deseas guardar los registros de la ${semana} de ${mes}?`)) return;
+
+        overlay.style.display = 'block'; 
+        const filas = document.querySelectorAll('#render-area tr');
+        const promesas = [];
+
+        filas.forEach(fila => {
+            const dniElement = fila.querySelector('div');
+            const dni = dniElement ? dniElement.innerText.replace('DNI: ', '').trim() : null;
+            
+            if (dni) {
+                const registrosSemana = [];
+                for (let i = 0; i < 7; i++) {
+                    registrosSemana.push({
+                        dia: i,
+                        turno: fila.querySelectorAll('.shift-sel')[i].value,
+                        entrada: document.getElementById(`E-${dni}-${i}`).value,
+                        salida: document.getElementById(`S-${dni}-${i}`).value
+                    });
+                }
+
+                const docId = `${mes}_${semana}_${dni}`;
+                const docRef = doc(db, "asistencia_anual", docId);
+                
+                promesas.push(setDoc(docRef, {
+                    dni: dni,
+                    mes: mes,
+                    semana: semana,
+                    nombre: fila.querySelector('.worker-name').innerText,
+                    cargo: fila.querySelector('.worker-role').innerText,
+                    registros: registrosSemana,
+                    fechaGuardado: new Date()
+                }, { merge: true })); 
+            }
+        });
+
+        try {
+            await Promise.all(promesas);
+            overlay.style.display = 'none';
+            alert("✅ Guardado exitoso.");
+        } catch (error) {
+            console.error(error);
+            overlay.style.display = 'none';
+            alert("❌ Error al guardar.");
+        }
+    }
+
+    
+    window.onload = cargarPanelControl;
+    window.guardarCicloAnual = guardarCicloAnual;
+    document.getElementById('sel-mes').addEventListener('change', cargarPanelControl);
+    document.getElementById('sel-semana').addEventListener('change', cargarPanelControl);
+
+</script>
+</body>
+</html>

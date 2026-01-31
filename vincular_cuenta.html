@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --color1: #e9e9e9; --color2: #0000ff; --color3: #8abe8a;
+            --azul-vincular: #007bff;
+        }
+        body {
+            background: #0a0a0a; display: flex; justify-content: center;
+            align-items: center; height: 100vh; margin: 0; font-family: 'Segoe UI', sans-serif;
+        }
+        .container {
+            position: relative; width: 320px; padding: 30px 15px;
+            background: #000; border-radius: 20px; display: flex;
+            flex-direction: column; align-items: center; overflow: hidden;
+            z-index: 1; box-shadow: 0px 0px 40px rgba(0, 123, 255, 0.15);
+        }
+        .container::before {
+            content: ""; position: absolute; width: 200%; height: 200%;
+            background: conic-gradient(var(--color1), var(--color2), var(--color3), var(--color1));
+            animation: girar 4s linear infinite; z-index: -2;
+        }
+        .container::after {
+            content: ""; position: absolute; inset: 3px; background: #000;
+            border-radius: 17px; z-index: -1;
+        }
+        @keyframes girar { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .btn-regresar-top {
+            position: absolute; top: 15px; left: 15px; color: #666;
+            text-decoration: none; font-size: 0.8rem; z-index: 5;
+        }
+        .formulario { width: 90%; color: white; z-index: 2; text-align: center; }
+        h2 { font-size: 1.4rem; margin: 10px 0 5px 0; }
+        .subtitle { font-size: 0.75rem; opacity: 0.6; margin-bottom: 15px; }
+        #mensajeError { font-size: 0.7rem; min-height: 1.1rem; margin-bottom: 10px; font-weight: bold; }
+        .grupo-input { margin-bottom: 12px; text-align: left; }
+        .grupo-input label { display: block; font-size: 0.7rem; margin-bottom: 4px; opacity: 0.7; }
+        input {
+            width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #222;
+            background: #111; color: white; box-sizing: border-box; font-size: 0.9rem;
+        }
+        .btn-vincular {
+            width: 100%; padding: 12px; background-color: var(--azul-vincular);
+            color: white; border: none; border-radius: 8px; font-weight: bold;
+            cursor: pointer; margin-top: 5px; transition: 0.3s;
+        }
+        .btn-vincular:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    </style>
+</head>
+<body>
+<div class="container">
+    <a href="login_principal.html" class="btn-regresar-top"><i class="fas fa-arrow-left"></i> Cancelar</a>
+    <div class="formulario">
+        <h2>Vincular Datos</h2>
+        <p class="subtitle">Confirma tu identidad para autorizar este acceso.</p>
+        <div id="mensajeError"></div>
+        <div class="grupo-input"><label>Usuario</label><input type="text" id="usuarioRecup" placeholder="Ej: thiago123"></div>
+        <div class="grupo-input"><label>DNI</label><input type="text" id="dniRecup" placeholder="Ingresa tu DNI"></div>
+        <div class="grupo-input"><label>Correo</label><input type="email" id="correoRecup" placeholder="correo@ejemplo.com"></div>
+        <button class="btn-vincular" id="btnVincular">Validar y Enviar Link</button>
+    </div>
+</div>
+<script>
+    document.getElementById('btnVincular').addEventListener('click', async () => {
+        const errorDiv = document.getElementById('mensajeError');
+        const datos = {
+            usuario: document.getElementById('usuarioRecup').value,
+            dni: document.getElementById('dniRecup').value,
+            correo: document.getElementById('correoRecup').value
+        };
+        errorDiv.textContent = "Procesando...";
+        errorDiv.style.color = "#007bff";
+
+        try {
+            const respuesta = await fetch('http://127.0.0.1:5000/recuperar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(datos)
+            });
+            const res = await respuesta.json();
+            if (respuesta.ok) {
+                errorDiv.style.color = "#28a745";
+                errorDiv.textContent = "¡Link enviado! Revisa tu Gmail.";
+            } else {
+                errorDiv.style.color = "#ff4d4d";
+                errorDiv.textContent = res.mensaje;
+            }
+        } catch (e) { errorDiv.textContent = "Error de conexión"; }
+    });
+</script>
+</body>
+</html>

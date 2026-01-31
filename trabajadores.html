@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Thiago POS | Personal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+        
+       
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #08090a; 
+            color: #d1d5db; 
+            margin: 0;
+            padding: 20px;
+        }
+
+        .card-subtle { background: #0f1113; border: 1px solid #1f2226; border-radius: 8px; }
+        
+        .input-slim { 
+            background: #16191d; 
+            border: 1px solid #2a2e35; 
+            padding: 6px 10px; 
+            font-size: 0.8rem; 
+            border-radius: 6px; 
+            transition: all 0.2s; 
+            color: #fff; 
+        }
+        
+        .input-slim:focus { border-color: #3b82f6; outline: none; }
+        
+        .btn-click { transition: all 0.1s ease; }
+        .btn-click:active { transform: scale(0.96); }
+        
+        th { font-weight: 600; color: #4b5563; font-size: 0.65rem; text-transform: uppercase; border-bottom: 1px solid #1f2226; }
+        
+    
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #1f2226; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="max-w-[1400px] mx-auto">
+        <header class="flex justify-between items-center mb-6">
+            <div>
+                <h1 class="text-lg font-bold text-white tracking-tight text-blue-500">Módulo de Personal</h1>
+                <p class="text-[11px] text-gray-500">Gestión centralizada de colaboradores.</p>
+            </div>
+            <div class="flex items-center gap-4">
+                <div id="status-bar" class="text-[10px] font-mono text-blue-400"></div>
+                <button onclick="window.location.href='index.html'" class="btn-click bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 px-3 py-1 rounded text-[10px] font-bold flex items-center gap-2">
+                    <i class="fas fa-sign-out-alt"></i> SALIR
+                </button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-4 xl:col-span-3">
+                <div class="card-subtle p-4">
+                    <h2 class="text-[10px] font-bold text-blue-500 uppercase mb-4 border-b border-white/5 pb-2">Nuevo Registro</h2>
+                    <div class="space-y-3">
+                        <input id="nombre" class="input-slim w-full" placeholder="Nombre completo">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input id="dni" class="input-slim w-full" placeholder="DNI">
+                            <input id="celular" class="input-slim w-full" placeholder="Celular">
+                        </div>
+                        <input id="email" class="input-slim w-full" placeholder="Email">
+                        <select id="cargo" class="input-slim w-full">
+                            <option value="">Cargo...</option>
+                            <option value="ADMINISTRADOR">ADMINISTRADOR</option>
+                            <option value="VENDEDOR">VENDEDOR</option>
+                        </select>
+                        <button onclick="guardarDatos()" class="btn-click w-full bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-md text-[11px] font-bold">
+                            REGISTRAR TRABAJADOR
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-8 xl:col-span-9">
+                <div class="card-subtle overflow-hidden">
+                    <div class="p-3 border-b border-[#1f2226] flex justify-between items-center bg-[#131518]/50">
+                        <input type="text" id="busqueda" onkeyup="buscar()" placeholder="Filtrar por nombre o DNI..." class="input-slim w-64 text-xs">
+                        <span id="count-label" class="text-[10px] text-gray-600 font-mono tracking-widest">0 REGISTROS</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-[#131518]">
+                                    <th class="p-3">Trabajador</th>
+                                    <th class="p-3">DNI</th>
+                                    <th class="p-3">Contacto</th>
+                                    <th class="p-3">Rol</th>
+                                    <th class="p-3">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-personal">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+   <script type="module">
+import { db } from "./firebase-config.js";
+import {
+    doc, setDoc, deleteDoc, serverTimestamp,
+    collection, onSnapshot, getDocs
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+const tabla = document.getElementById("tabla-personal");
+const countLabel = document.getElementById("count-label");
+const colRef = collection(db, "personal");
+
+
+function cargarDesdeCache() {
+    const cache = localStorage.getItem("personal_cache");
+    if (!cache) return false;
+
+    const data = JSON.parse(cache);
+    tabla.innerHTML = generarFilas(data);
+    countLabel.textContent = `${data.length} REGISTROS`;
+    return true;
+}
+
+cargarDesdeCache();
+
+
+getDocs(colRef).catch(() => {});
+
+
+onSnapshot(colRef, (snapshot) => {
+    const data = [];
+    snapshot.forEach(docSnap => {
+        data.push({ id: docSnap.id, p: docSnap.data() });
+    });
+
+    
+    localStorage.setItem("personal_cache", JSON.stringify(data));
+
+ 
+    tabla.innerHTML = generarFilas(data);
+    countLabel.textContent = `${data.length} REGISTROS`;
+});
+
+
+function generarFilas(data) {
+    return data.map(({ id, p }) => `
+        <tr class="hover:bg-white/[0.02] border-b border-white/[0.02] transition">
+            <td class="p-3">
+                <div class="text-white font-medium text-[13px]">${p.nombre || ""}</div>
+                <div class="text-[10px] text-gray-500">${p.email || ""}</div>
+            </td>
+            <td class="p-3 text-xs text-gray-400 font-mono">${p.dni || ""}</td>
+            <td class="p-3">
+                <a href="https://wa.me/${p.celular || ""}" target="_blank"
+                   class="text-blue-400 text-xs flex items-center gap-1 hover:underline">
+                    <i class="fab fa-whatsapp text-green-500"></i> ${p.celular || ""}
+                </a>
+            </td>
+            <td class="p-3">
+                <span class="text-[10px] px-2 py-0.5 rounded font-bold
+                    ${p.cargo === "ADMINISTRADOR"
+                        ? "bg-blue-500/10 text-blue-400"
+                        : "bg-orange-500/10 text-orange-400"}">
+                    ${p.cargo || ""}
+                </span>
+            </td>
+            <td class="p-3">
+                <button onclick="eliminarTrabajador('${id}')"
+                        class="text-gray-600 hover:text-red-500 transition px-2">
+                    <i class="fas fa-trash-alt text-[10px]"></i>
+                </button>
+            </td>
+        </tr>
+    `).join("");
+}
+
+
+window.guardarDatos = async () => {
+    const nombre = nombreInput().toUpperCase();
+    const email = emailInput().toLowerCase();
+    const dni = dniInput();
+    const celular = celularInput();
+    const cargo = cargoInput();
+
+    if (!nombre || !email || !dni) return notify("⚠️ DATOS INCOMPLETOS");
+
+    try {
+        await setDoc(doc(db, "personal", email), {
+            nombre, email, dni, celular, cargo,
+            fecha: serverTimestamp()
+        });
+        notify("✅ GUARDADO");
+        limpiarFormulario();
+    } catch {
+        notify("❌ ERROR AL GUARDAR");
+    }
+};
+
+window.eliminarTrabajador = async (id) => {
+    if (confirm("¿Eliminar este registro?")) {
+        await deleteDoc(doc(db, "personal", id));
+        notify("🗑️ ELIMINADO");
+    }
+};
+
+
+function notify(msg) {
+    const s = document.getElementById("status-bar");
+    s.textContent = msg;
+    setTimeout(() => s.textContent = "", 3000);
+}
+
+function limpiarFormulario() {
+    ["nombre", "email", "dni", "celular", "cargo"]
+        .forEach(id => document.getElementById(id).value = "");
+}
+
+const nombreInput = () => document.getElementById("nombre").value;
+const emailInput = () => document.getElementById("email").value;
+const dniInput = () => document.getElementById("dni").value;
+const celularInput = () => document.getElementById("celular").value;
+const cargoInput = () => document.getElementById("cargo").value;
+
+</script>
+
+    <script>
+        function buscar() {
+            let val = document.getElementById("busqueda").value.toUpperCase();
+            let rows = document.querySelectorAll("#tabla-personal tr");
+            rows.forEach(r => r.style.display = r.innerText.toUpperCase().includes(val) ? "" : "none");
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Thiago OS | Terminal Simétrica</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+        body, html { height: 100%; margin: 0; padding: 0; background: #000; font-family: 'JetBrains Mono', monospace; overflow: hidden; color: white; }
+        
+        .card-baja { background: #0b1224; border: 1px solid rgba(239, 68, 68, 0.2); height: 100vh; display: flex; flex-direction: column; padding: 10px; box-sizing: border-box; position: relative; }
+        .header-baja { color: #ef4444; font-size: 10px; font-weight: 800; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .form-content { display: flex; flex-direction: column; gap: 8px; }
+        
+        input, select, .btn-action { width: 100%; height: 32px; font-size: 9px !important; border-radius: 2px; text-transform: uppercase; font-family: 'JetBrains Mono', monospace; }
+        input, select { background: #000; border: 1px solid #1e293b; color: #fff; padding: 0 10px; outline: none; }
+        input:focus { border-color: #ef4444; }
+
+        .btn-action { background: #b91c1c; color: white; border: none; font-weight: 800; cursor: pointer; transition: 0.2s; }
+        .btn-action:hover { background: #ef4444; }
+        .btn-action:disabled { background: #450a0a; opacity: 0.6; }
+
+        #res_busqueda { position: absolute; top: 35px; left: 0; width: 100%; background: #000; border: 1px solid #ef4444; z-index: 999; max-height: 120px; overflow-y: auto; box-shadow: 0 8px 16px rgba(0,0,0,0.5); }
+        .item-busqueda { padding: 8px; border-bottom: 1px solid #1e293b; cursor: pointer; font-size: 9px; }
+        .item-busqueda:hover { background: #1e293b; }
+
+        
+        #container-toast { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; pointer-events: none; }
+        .toast { background: #1e293b; border-left: 4px solid #ef4444; color: white; padding: 10px 20px; font-size: 9px; text-transform: uppercase; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); animation: slideIn 0.3s ease forwards; min-width: 200px; pointer-events: auto; }
+        .toast.success { border-left-color: #10b981; }
+        .toast.info { border-left-color: #3b82f6; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { to { transform: translateX(100%); opacity: 0; } }
+
+        #hist { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: #0b1224; z-index: 1000; padding: 10px; }
+        .hist-table { width: 100%; border-collapse: collapse; font-size: 8px; }
+        .hist-table th { text-align: left; color: #64748b; border-bottom: 1px solid #1e293b; padding: 4px; }
+        .hist-table td { padding: 6px 4px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    </style>
+</head>
+<body>
+
+    <div id="container-toast"></div>
+
+    <div class="card-baja">
+        <div class="header-baja">
+            <span><i class="fas fa-minus-square mr-2"></i>DEVOLUCIONES </span>
+            <div class="flex gap-3 items-center">
+                <i class="fas fa-file-pdf text-red-500 cursor-pointer text-xs hover:scale-110" onclick="exportarPDF()" title="Exportar PDF"></i>
+                <span id="status-cloud" class="text-slate-600"><i class="fas fa-circle text-[6px]"></i></span>
+            </div>
+        </div>
+
+        <div class="form-content">
+            <div style="position: relative;">
+                <input type="text" id="dev_sku" placeholder="BUSCAR PRODUCTO..." autocomplete="off">
+                <div id="res_busqueda" class="hidden"></div>
+            </div>
+            <input type="number" id="dev_cant" placeholder="CANTIDAD">
+            <select id="dev_motivo">
+                <option value="Merma">MERMA / VENCIDO</option>
+                <option value="Dañado">PRODUCTO DAÑADO</option>
+                <option value="Error">ERROR INVENTARIO</option>
+                <option value="Otro">OTRO MOTIVO</option>
+            </select>
+            <button id="btnRestar" class="btn-action">EJECUTAR BAJA</button>
+            <button onclick="toggleHist(true)" class="text-[7px] text-slate-500 hover:text-red-400 mt-1 uppercase">[ VER MOVIMIENTOS ]</button>
+        </div>
+
+        <div id="hist">
+            <div class="flex justify-between items-center mb-3">
+                <span class="text-red-500 font-bold text-[9px]">HISTORIAL DE HOY</span>
+                <div class="flex gap-4 items-center">
+                    <i class="fas fa-trash-alt text-slate-600 hover:text-red-500 cursor-pointer text-[10px]" onclick="limpiarHistorialTodo()" title="Limpiar Todo"></i>
+                    <i class="fas fa-times cursor-pointer text-white text-xs" onclick="toggleHist(false)"></i>
+                </div>
+            </div>
+            <div class="overflow-y-auto h-[85%]">
+                <table class="hist-table">
+                    <thead>
+                        <tr><th>PRODUCTO</th><th class="text-center">CANT</th><th class="text-right">MOTIVO</th></tr>
+                    </thead>
+                    <tbody id="mini_history_body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, doc, getDocs, updateDoc, increment, onSnapshot, query, orderBy, limit, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    const rol = localStorage.getItem("userRol") || "VENDEDOR";
+    if (rol === "VENDEDOR") {
+
+   
+    document.querySelectorAll("input, select, textarea").forEach(el => {
+        el.disabled = true;
+        el.classList.add("opacity-50", "cursor-not-allowed");
+    });
+
+    document.querySelectorAll("button").forEach(btn => {
+        btn.disabled = true;
+        btn.classList.add("opacity-40", "cursor-not-allowed");
+    });
+
+    document.querySelectorAll("i").forEach(icon => {
+        icon.style.pointerEvents = "none";
+        icon.style.opacity = "0.4";
+    });
+
+   
+    console.warn("MODO SOLO LECTURA ACTIVADO (VENDEDOR)");
+}
+
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAOCOC5rI_XGjHoM8e867HeRrptWZ4zsto",
+        authDomain: "thiago-pos.firebaseapp.com",
+        projectId: "thiago-pos",
+        storageBucket: "thiago-pos.firebasestorage.app",
+        messagingSenderId: "860612357646",
+        appId: "1:860612357646:web:f9ce56b858d43554cc165f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    const inputBusqueda = document.getElementById('dev_sku'); 
+    const resDiv = document.getElementById('res_busqueda');
+    const btnRestar = document.getElementById('btnRestar');
+    let productos = [];
+    let todosLosMovimientos = [];
+
+    function showToast(msg, type = 'error') {
+        const container = document.getElementById('container-toast');
+        const toast = document.createElement('div');
+        let icon = 'fa-exclamation-triangle';
+        if(type === 'success') icon = 'fa-check-circle';
+        if(type === 'info') icon = 'fa-info-circle';
+        
+        toast.className = `toast ${type}`;
+        toast.innerHTML = `<i class="fas ${icon}"></i> ${msg}`;
+        container.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.style.animation = "fadeOut 0.3s ease forwards";
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    async function cargar() {
+        try {
+            const snap = await getDocs(collection(db, "inventario"));
+            productos = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            document.getElementById('status-cloud').className = 'text-emerald-500';
+            showToast("Sincronizado con Bodega", "success");
+        } catch (e) { 
+            showToast("Error al conectar base de datos"); 
+        }
+    }
+    cargar();
+
+    inputBusqueda.addEventListener('input', () => {
+        const term = inputBusqueda.value.trim().toUpperCase();
+        resDiv.innerHTML = '';
+        if (term.length < 1) { resDiv.classList.add('hidden'); return; }
+        const filtro = productos.filter(p => (p.nombre || "").toUpperCase().includes(term) || (p.id || "").toUpperCase().includes(term)).slice(0, 6);
+        filtro.forEach(p => {
+            const div = document.createElement('div');
+            div.className = 'item-busqueda';
+            div.innerHTML = `<b class="text-blue-500">[${p.id}]</b> ${p.nombre}`;
+            div.onmousedown = (e) => {
+                e.preventDefault();
+                inputBusqueda.value = p.nombre;
+                inputBusqueda.dataset.id = p.id;
+                inputBusqueda.dataset.prov = p.prov_nombre || "S/P";
+                inputBusqueda.dataset.venc = p.venc || "---";
+                resDiv.classList.add('hidden');
+                showToast("Producto seleccionado", "info");
+            };
+            resDiv.appendChild(div);
+        });
+        resDiv.classList.toggle('hidden', filtro.length === 0);
+    });
+
+    btnRestar.onclick = async () => {
+         if (rol === "VENDEDOR") {
+        showToast("Modo solo lectura", "error");
+        return;
+    }
+        const id = inputBusqueda.dataset.id;
+        const cant = parseFloat(document.getElementById('dev_cant').value);
+        if (!id || isNaN(cant) || cant <= 0) {
+            showToast("Debes elegir un producto y cantidad");
+            return;
+        }
+
+        btnRestar.disabled = true;
+        showToast("Procesando baja...", "info");
+        try {
+            await updateDoc(doc(db, "inventario", id), { stk: increment(-cant) });
+            await addDoc(collection(db, "movimientos"), {
+                nombre: inputBusqueda.value,
+                cantidad: cant,
+                motivo: document.getElementById('dev_motivo').value,
+                proveedor: inputBusqueda.dataset.prov,
+                venc: inputBusqueda.dataset.venc,
+                fecha: Date.now()
+            });
+            showToast("STOCK ACTUALIZADO EXITOSAMENTE", "success");
+            setTimeout(() => location.reload(), 1500);
+        } catch (e) { 
+            showToast("Error: No se pudo restar el stock"); 
+            btnRestar.disabled = false; 
+        }
+    };
+
+    onSnapshot(query(collection(db, "movimientos"), orderBy("fecha", "desc"), limit(30)), (snap) => {
+        const body = document.getElementById('mini_history_body');
+        body.innerHTML = '';
+        todosLosMovimientos = [];
+        snap.forEach(d => {
+            const m = d.data();
+            todosLosMovimientos.push({id: d.id, ...m});
+            const h = new Date(m.fecha).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+            body.innerHTML += `<tr><td><b>${m.nombre}</b></td><td class="text-red-500 text-center">-${m.cantidad}</td><td class="text-right opacity-50">${m.motivo}<br>${h}</td></tr>`;
+        });
+    });
+
+    window.limpiarHistorialTodo = async () => {
+        if (rol === "VENDEDOR") {
+        showToast("Acción bloqueada", "error");
+        return;
+    }
+        const confirmar = confirm("¿BORRAR TODO EL HISTORIAL? Esta acción limpiará la base de datos.");
+        if (!confirmar) return;
+        
+        showToast("Eliminando historial completo...", "error");
+        try {
+            const snap = await getDocs(collection(db, "movimientos"));
+            const promesas = snap.docs.map(d => deleteDoc(doc(db, "movimientos", d.id)));
+            await Promise.all(promesas);
+            showToast("BASE DE DATOS LIMPIA", "success");
+        } catch (e) { showToast("Error al vaciar historial"); }
+    };
+
+    window.exportarPDF = () => {
+        if (rol === "VENDEDOR") {
+        showToast("No autorizado", "error");
+        return;
+    }
+        if (todosLosMovimientos.length === 0) {
+            showToast("No hay movimientos para exportar");
+            return;
+        }
+        showToast("Generando reporte...", "info");
+        const { jsPDF } = window.jspdf;
+        const docPDF = new jsPDF();
+        docPDF.setFont("helvetica", "bold"); docPDF.setFontSize(16); docPDF.setTextColor(185, 28, 28);
+        docPDF.text("BODEGA - THIAGO - REPORTE DE BAJAS", 14, 20);
+        docPDF.setFontSize(9); docPDF.setTextColor(100);
+        docPDF.text(`Generado el: ${new Date().toLocaleString()}`, 14, 27);
+        const data = todosLosMovimientos.map(m => [new Date(m.fecha).toLocaleDateString(), m.nombre, m.cantidad, m.motivo, m.proveedor]);
+        docPDF.autoTable({
+            startY: 35, head: [['FECHA', 'PRODUCTO', 'CANT', 'MOTIVO', 'PROVEEDOR']],
+            body: data, theme: 'grid',
+            headStyles: { fillColor: [185, 28, 28] }, styles: { fontSize: 7 }
+        });
+        docPDF.save("Reporte_Bajas.pdf");
+        showToast("PDF DESCARGADO", "success");
+    };
+
+    window.toggleHist = (v) => {
+        document.getElementById('hist').style.display = v ? 'block' : 'none';
+        if(v) showToast("Mostrando historial reciente", "info");
+    };
+</script>
+</body>
+</html>

@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thiago OS | Gestión Industrial Full</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root { --accent: #38bdf8; --surface: #0f172a; --border: rgba(255, 255, 255, 0.08); }
+        body { font-family: 'Inter', sans-serif; background-color: #020617; color: #cbd5e1; overflow-x: hidden; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        .glass { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(12px); border: 1px solid var(--border); border-radius: 16px; }
+        .input-logistica { background: rgba(2, 6, 23, 0.8); border: 1px solid var(--border); color: #f8fafc; padding: 0.5rem 0.8rem; font-size: 0.8rem; border-radius: 8px; transition: all 0.2s ease; }
+        .input-logistica:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.1); }
+        .btn-action { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .btn-action:active { transform: scale(0.96); }
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        .sugerencia-item:hover { background: rgba(56, 189, 248, 0.1); }
+    </style>
+</head>
+<body class="p-4 md:p-6 lg:p-10">
+
+    <div class="max-w-7xl mx-auto">
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-6">
+            <div class="space-y-1">
+                <div class="flex items-center gap-3">
+                    <span class="bg-sky-500/10 text-sky-400 p-2 rounded-lg border border-sky-500/20">
+                        <i class="fas fa-layer-group text-sm"></i>
+                    </span>
+                    <h1 class="text-lg font-semibold tracking-tight text-white uppercase">Inventario <span class="text-sky-500 italic">Thiago OS</span></h1>
+                </div>
+                <p class="text-[10px] text-slate-500 mono font-medium tracking-wider uppercase">Módulo: Gestión Maestra de Stock</p>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <div class="text-right hidden sm:block">
+                    <span class="block text-[10px] text-slate-500 font-bold uppercase">Inversión Lote</span>
+                    <span id="totalResumen" class="text-sm font-semibold text-white mono">S/ 0.00</span>
+                </div>
+                <button onclick="procesarLoteFinal()" id="btnGuardar" class="btn-action px-6 py-2.5 bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold rounded-xl shadow-lg shadow-sky-900/20 uppercase tracking-widest">
+                    <i class="fas fa-database mr-2"></i> Confirmar Carga
+                </button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-5 space-y-4">
+                
+                <div class="glass p-5 space-y-4">
+                    <div class="flex items-center justify-between border-b border-white/5 pb-3">
+                        <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                            <i class="fas fa-box-open text-sky-500"></i> Registro Técnico
+                        </span>
+                        <span id="labelModo" class="text-[9px] px-2 py-0.5 bg-sky-500/10 text-sky-400 rounded-md border border-sky-500/20 font-bold uppercase">Nuevo</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-medium text-slate-500 ml-1 uppercase">SKU / Barra</label>
+                            <input type="text" id="f_sku" onkeyup="if(event.key==='Enter') buscarPorSKU(this.value)" class="input-logistica w-full mono" placeholder="Escanear...">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-medium text-slate-500 ml-1 uppercase">ID Sistema</label>
+                            <input type="text" id="f_id" class="input-logistica w-full mono text-sky-400 font-bold" readonly>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1 relative">
+                        <label class="text-[10px] font-medium text-slate-500 ml-1 uppercase">Descripción del Producto</label>
+                        <input type="text" id="f_nombre" oninput="liveSearch(this.value)" class="input-logistica w-full font-semibold uppercase" placeholder="Nombre...">
+                        <div id="sugerencias" class="hidden absolute top-full left-0 right-0 mt-1 glass bg-slate-900 z-50 max-h-48 overflow-y-auto shadow-2xl"></div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-medium text-slate-500 ml-1 uppercase">Categoría</label>
+                            <input type="text" id="f_categoria" list="cat_list" class="input-logistica w-full text-xs" placeholder="Categoría...">
+                            <datalist id="cat_list">
+                                <option value="ABARROTES"><option value="BEBIDAS"><option value="LIMPIEZA"><option value="SNACKS">
+                            </datalist>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-medium text-slate-500 ml-1 uppercase">Unidad Medida</label>
+                            <select id="f_medida" class="input-logistica w-full text-xs appearance-none">
+                                <option value="UND">Unidades (UND)</option><option value="KG">Kilogramos (KG)</option>
+                                <option value="LT">Litros (LT)</option><option value="PQTE">Paquete (PQTE)</option><option value="CAJA">Caja (CAJA)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-medium text-slate-500 ml-1 uppercase">Costo Unit. (S/)</label>
+                            <input type="number" id="f_costo" step="0.01" class="input-logistica w-full mono" placeholder="0.00">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-medium text-emerald-500 ml-1 uppercase">P. Venta (S/)</label>
+                            <input type="number" id="f_venta" step="0.01" class="input-logistica w-full mono border-emerald-500/20 text-emerald-400 font-bold" placeholder="0.00">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-medium text-slate-500 ml-1 uppercase">Cant. a Ingresar</label>
+                            <input type="number" id="f_cant" value="1" class="input-logistica w-full mono font-bold text-center text-sky-400">
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-[10px] font-medium text-slate-500 ml-1 uppercase">Vencimiento</label>
+                            <input type="date" id="f_vencimiento" class="input-logistica w-full text-xs">
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-white/5 space-y-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                                <i class="fas fa-truck text-sky-500"></i> Logística Proveedor
+                            </span>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-3 relative">
+                            <div class="space-y-1">
+                                <label class="text-[9px] font-bold text-slate-600 ml-1 uppercase">RUC / DNI</label>
+                                <input type="text" id="f_prov_ruc" oninput="buscarProv(this.value, 'ruc')" class="input-logistica w-full mono text-[10px]" placeholder="ID Fiscal...">
+                            </div>
+                            <div class="space-y-1 relative">
+                                <label class="text-[9px] font-bold text-slate-600 ml-1 uppercase">Razón Social</label>
+                                <input type="text" id="f_prov_nombre" oninput="buscarProv(this.value, 'nombre')" class="input-logistica w-full text-[10px] uppercase font-bold" placeholder="Proveedor...">
+                            </div>
+                            <div id="sug_prov" class="hidden absolute top-full left-0 right-0 mt-1 glass bg-slate-900 z-[60] max-h-40 overflow-y-auto shadow-2xl border border-sky-500/30"></div>
+                        </div>
+
+                        <div class="space-y-1">
+                            <label class="text-[9px] font-bold text-sky-500/50 ml-1 uppercase">Fecha de Emisión / Registro</label>
+                            <input type="date" id="f_registro" class="input-logistica w-full text-[10px] font-bold text-sky-400 bg-sky-500/5" readonly>
+                        </div>
+                    </div>
+
+                    <button onclick="validarYAgregar()" class="w-full py-3 bg-slate-800 hover:bg-sky-600 text-white rounded-xl text-[10px] font-bold uppercase tracking-[0.2em] transition-all border border-white/5">
+                        <i class="fas fa-plus mr-2"></i> Añadir a cola de carga
+                    </button>
+                </div>
+            </div>
+
+            <div class="lg:col-span-7 flex flex-col">
+                <div class="glass flex-grow overflow-hidden flex flex-col">
+                    <div class="p-4 border-b border-white/5 flex justify-between items-center bg-white/[0.01]">
+                        <span class="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Cola de carga actual</span>
+                        <span id="badgeContador" class="text-[9px] mono font-bold text-sky-400">0 ITEMS</span>
+                    </div>
+
+                    <div class="overflow-y-auto flex-grow max-h-[680px]">
+                        <table class="w-full text-[12px]">
+                            <thead class="bg-slate-900/50 text-[9px] text-slate-500 uppercase font-bold sticky top-0">
+                                <tr>
+                                    <th class="px-6 py-3 text-left">Detalle / Proveedor</th>
+                                    <th class="px-6 py-3 text-center">Cant / Medida</th>
+                                    <th class="px-6 py-3 text-right">Inversión</th>
+                                    <th class="px-6 py-3"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaLote" class="divide-y divide-white/[0.02]"></tbody>
+                        </table>
+                        <div id="vacio" class="flex flex-col items-center justify-center py-20 text-slate-800">
+                            <i class="fas fa-terminal text-3xl mb-3 opacity-20"></i>
+                            <span class="text-[10px] font-bold uppercase opacity-20 tracking-tighter">Terminal en espera...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-6 right-6 flex flex-col gap-2 z-[999]"></div>
+
+   <script type="module">
+        import { 
+            db, collection, doc, setDoc, getDoc, getDocs, updateDoc, increment 
+        } from "./firebase-config.js";
+
+        const STORAGE_KEY = 'thiago_db';
+        let loteTemporal = [];
+        let modoEdicion = false;
+        
+        function fechaHoyLocal() {
+        const hoy = new Date();
+        hoy.setMinutes(hoy.getMinutes() - hoy.getTimezoneOffset());
+        return hoy.toISOString().split('T')[0];
+    }
+
+        window.onload = () => { 
+            sincronizarSQL(); 
+            document.getElementById('f_sku').focus();
+           document.getElementById('f_registro').value = fechaHoyLocal();
+
+        };
+
+        window.showToast = (msg, error = false) => {
+            const t = document.createElement('div');
+            t.className = `anim-fade px-5 py-3 rounded-xl shadow-2xl text-[11px] font-bold border ${error ? 'bg-red-500/10 border-red-500/50 text-red-400' : 'bg-emerald-500/10 border-emerald-500/50 text-emerald-400'}`;
+            t.innerHTML = `<i class="fas ${error ? 'fa-exclamation-circle' : 'fa-check-circle'} mr-2"></i> ${msg}`;
+            document.getElementById('toast').appendChild(t);
+            setTimeout(() => t.remove(), 3000);
+        };
+
+       async function sincronizarSQL() {
+    try {
+        const querySnapshot = await getDocs(collection(db, "inventario"));
+        const data = [];
+        querySnapshot.forEach((doc) => {
+            
+            data.push({ id: doc.id, ...doc.data() });
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+        console.log("Sincronización completa");
+    } catch (e) { 
+        console.error("Error al sincronizar: ", e); 
+    }
+}
+
+        window.liveSearch = (val) => {
+    const sug = document.getElementById('sugerencias');
+    const localData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    if (val.length < 2) { sug.classList.add('hidden'); return; }
+    
+    const matches = localData.filter(p => 
+        ((p.nombre || '').toLowerCase().includes(val.toLowerCase()) || 
+        (p.sku || '').toLowerCase().includes(val.toLowerCase())) &&
+        p.isInactive !== true 
+    );
+
+    if (matches.length > 0) {
+        sug.innerHTML = matches.map(p => `
+            <div onclick='cargarProducto(${JSON.stringify(p)})' class="p-3 sugerencia-item cursor-pointer border-b border-white/5 transition-all">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <p class="text-white text-[11px] font-bold uppercase">${p.nombre}</p>
+                        <p class="text-[9px] text-slate-500 mono">${p.id || p.sku}</p>
+                    </div>
+                    <span class="text-[8px] text-sky-500 font-bold uppercase">Activo</span>
+                </div>
+            </div>
+        `).join('');
+        sug.classList.remove('hidden');
+    } else { 
+        sug.classList.add('hidden'); 
+        
+        if(!modoEdicion) generarID(val); 
+    }
+};
+
+      
+        window.buscarProv = async (val, campo) => {
+         const sug = document.getElementById('sug_prov');
+         if (val.length < 2) { sug.classList.add('hidden'); return; }
+
+        try {
+
+        
+          const querySnapshot = await getDocs(collection(db, "proveedores"));
+         const matches = [];
+
+         querySnapshot.forEach((doc) => {
+            const p = doc.data();
+            const ruc = p.ruc || '';
+            const nombre = p.razon || p.nombre || ''; //
+            if (ruc.includes(val) || nombre.toLowerCase().includes(val.toLowerCase())) {
+                matches.push({ ruc, nombre });
+            }
+        });
+
+        if (matches.length > 0) {
+            sug.innerHTML = matches.map(p => `
+                <div onclick="seleccionarProv('${p.ruc}', '${p.nombre}')" class="p-2 sugerencia-item cursor-pointer border-b border-white/5 text-[10px]">
+                    <p class="text-sky-400 font-bold">${p.nombre}</p>
+                    <p class="text-slate-500 mono">${p.ruc}</p>
+                </div>
+            `).join('');
+            sug.classList.remove('hidden');
+        } else {
+            sug.classList.add('hidden');
+        }
+        } catch (e) {
+        console.error("Error al buscar proveedores activos:", e);
+        }
+        };
+        window.seleccionarProv = (ruc, nombre) => {
+            document.getElementById('f_prov_ruc').value = ruc;
+            document.getElementById('f_prov_nombre').value = nombre;
+            document.getElementById('sug_prov').classList.add('hidden');
+        };
+
+        window.buscarPorSKU = (sku) => {
+    const localData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+   
+    const prod = localData.find(p => 
+        (p.sku === sku || p.id === sku) && p.isInactive !== true
+    );
+    
+    if (prod) {
+        cargarProducto(prod);
+    } else {
+        showToast("Producto no encontrado o inactivo", true);
+        resetearTodo();
+    }
+};
+
+        window.cargarProducto = (p) => {
+            modoEdicion = true;
+            document.getElementById('labelModo').innerText = "Existente";
+            document.getElementById('f_nombre').value = p.nombre || '';
+            document.getElementById('f_id').value = p.id || '';
+            document.getElementById('f_sku').value = p.sku || '';
+            document.getElementById('f_categoria').value = p.cat || '';
+            document.getElementById('f_medida').value = p.um || 'UND';
+            document.getElementById('f_costo').value = p.costo || '';
+            document.getElementById('f_venta').value = p.venta || '';
+            document.getElementById('f_vencimiento').value = p.venc || '';
+            
+            document.getElementById('f_prov_ruc').value = p.prov_ruc || '';
+            document.getElementById('f_prov_nombre').value = p.prov_nombre || '';
+            
+            document.getElementById('sugerencias').classList.add('hidden');
+        };
+
+        function generarID(nombre) {
+            const prefijo = nombre.substring(0,3).toUpperCase().padEnd(3, 'X');
+            const rand = Math.floor(1000 + Math.random() * 9000);
+            document.getElementById('f_id').value = `${prefijo}-${rand}`;
+        }
+
+        window.validarYAgregar = () => {
+            const item = {
+                nombre: document.getElementById('f_nombre').value.toUpperCase(),
+                id: document.getElementById('f_id').value,
+                sku: document.getElementById('f_sku').value,
+                cant: parseFloat(document.getElementById('f_cant').value) || 0,
+                costo: parseFloat(document.getElementById('f_costo').value) || 0,
+                venta: parseFloat(document.getElementById('f_venta').value) || 0,
+                cat: document.getElementById('f_categoria').value.toUpperCase(),
+                medida: document.getElementById('f_medida').value,
+                venc: document.getElementById('f_vencimiento').value,
+                prov_ruc: document.getElementById('f_prov_ruc').value,
+                prov_nombre: document.getElementById('f_prov_nombre').value.toUpperCase(),
+                fecha_registro: document.getElementById('f_registro').value
+            };
+
+            if (!item.nombre || item.cant <= 0) return showToast("Faltan datos de producto", true);
+
+            loteTemporal.push(item);
+            renderTabla();
+            resetearTodo();
+            showToast("Item agregado a la cola");
+        };
+
+        function renderTabla() {
+            const tbody = document.getElementById('tablaLote');
+            const v = document.getElementById('vacio');
+            tbody.innerHTML = '';
+            let total = 0;
+            
+            if (loteTemporal.length > 0) {
+                v.classList.add('hidden');
+                loteTemporal.forEach((p, idx) => {
+                    const sub = p.cant * p.costo;
+                    total += sub;
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-white/[0.01]">
+                            <td class="px-6 py-4">
+                                <p class="text-white font-bold uppercase text-[11px]">${p.nombre}</p>
+                                <p class="text-[9px] text-sky-500 mono uppercase"><i class="fas fa-truck mr-1"></i> ${p.prov_nombre || 'S/P'}</p>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <p class="text-white font-bold mono text-[10px]">${p.cant} ${p.medida}</p>
+                                <p class="text-[8px] text-slate-500 uppercase tracking-tighter">${p.cat}</p>
+                            </td>
+                            <td class="px-6 py-4 text-right mono font-bold text-white text-[11px]">S/ ${sub.toFixed(2)}</td>
+                            <td class="px-6 py-4 text-right">
+                                <button onclick="eliminarDeLote(${idx})" class="text-slate-700 hover:text-red-400"><i class="fas fa-trash-alt"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } else { v.classList.remove('hidden'); }
+            
+            document.getElementById('totalResumen').innerText = `S/ ${total.toFixed(2)}`;
+            document.getElementById('badgeContador').innerText = `${loteTemporal.length} ITEMS`;
+        }
+
+        window.eliminarDeLote = (idx) => {
+            loteTemporal.splice(idx, 1);
+            renderTabla();
+        };
+
+        window.procesarLoteFinal = async () => {
+    if (loteTemporal.length === 0) return showToast("No hay items en cola", true);
+    const btn = document.getElementById('btnGuardar');
+    const originalHTML = btn.innerHTML;
+    btn.innerHTML = `<i class="fas fa-spinner fa-spin mr-2"></i> Procesando...`;
+    btn.disabled = true;
+
+    try {
+        for (const item of loteTemporal) {
+            const docId = item.sku || item.id;
+            const docRef = doc(db, "inventario", docId);
+            const docSnap = await getDoc(docRef);
+
+            if (docSnap.exists()) {
+               
+                await updateDoc(docRef, {
+                    stk: increment(item.cant),
+                    costo: item.costo,
+                    venta: item.venta,
+                    venc: item.venc, 
+                    prov_ruc: item.prov_ruc,
+                    prov_nombre: item.prov_nombre,
+                    fecha_registro: item.fecha_registro
+                });
+            } else {
+        
+                await setDoc(docRef, {
+                    nombre: item.nombre,
+                    sku: item.sku,
+                    id: item.id,
+                    stk: item.cant,
+                    costo: item.costo,
+                    venta: item.venta,
+                    cat: item.cat,
+                    um: item.medida,
+                    venc: item.venc,
+                    prov_ruc: item.prov_ruc,
+                    prov_nombre: item.prov_nombre,
+                    fecha_registro: item.fecha_registro
+                });
+            }
+        }
+        showToast("Base de datos actualizada con éxito");
+        loteTemporal = [];
+        renderTabla();
+        await sincronizarSQL();
+    } catch (e) {
+        console.error(e);
+        showToast("Error de conexión con Firebase", true);
+    } finally {
+        btn.innerHTML = originalHTML;
+        btn.disabled = false;
+    }
+};
+        window.resetearTodo = () => {
+            const inputs = ['f_nombre','f_id','f_sku','f_costo','f_venta','f_vencimiento','f_categoria','f_prov_ruc','f_prov_nombre'];
+            inputs.forEach(id => document.getElementById(id).value = '');
+            document.getElementById('f_cant').value = 1;
+            document.getElementById('f_medida').selectedIndex = 0;
+             document.getElementById('f_registro').value = fechaHoyLocal();
+
+            document.getElementById('labelModo').innerText = "Nuevo";
+            document.getElementById('sugerencias').classList.add('hidden');
+            document.getElementById('sug_prov').classList.add('hidden');
+            modoEdicion = false;
+            document.getElementById('f_sku').focus();
+        };
+
+        window.addEventListener('keydown', (e) => { 
+            if(e.key === 'Escape') resetearTodo(); 
+        });
+
+    </script>
+</body>
+</html>

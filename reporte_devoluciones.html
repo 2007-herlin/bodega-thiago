@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Devoluciones | Reporte</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            background: transparent;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+        .btn-pdf {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.4);
+            color: #93c5fd;
+            padding: 4px 12px;
+            font-size: 9px;
+            font-weight: 800;
+            border-radius: 6px;
+            transition: 0.3s;
+            text-transform: uppercase;
+        }
+        .btn-pdf:hover {
+            background: #2563eb;
+            color: white;
+            box-shadow: 0 0 10px rgba(37, 99, 235, 0.4);
+        }
+    </style>
+</head>
+
+<body class="h-screen flex items-center justify-center p-2">
+
+<div class="w-full h-full flex flex-col">
+    <div class="flex justify-between items-center mb-3">
+        <div>
+            <h2 class="text-[10px] font-black uppercase tracking-widest text-blue-400">
+                Devoluciones Registradas
+            </h2>
+            <p class="text-[8px] font-bold uppercase text-slate-500">
+                Seguimiento de productos retornados
+            </p>
+        </div>
+        <button class="btn-pdf" onclick="exportarPDF()">PDF</button>
+    </div>
+
+    <div class="flex-1 relative min-h-0">
+        <canvas id="graficoDevoluciones"></canvas>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAOCOC5rI_XGjHoM8e867HeRrptWZ4zsto",
+        authDomain: "thiago-pos.firebaseapp.com",
+        projectId: "thiago-pos",
+        storageBucket: "thiago-pos.firebasestorage.app",
+        messagingSenderId: "860612357646",
+        appId: "1:860612357646:web:f9ce56b858d43554cc165f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const canvas = document.getElementById('graficoDevoluciones');
+    let chart;
+
+
+    const cacheGrafico = localStorage.getItem('devoluciones_cache');
+    if (cacheGrafico) {
+        updateChart(JSON.parse(cacheGrafico));
+    }
+
+
+    onSnapshot(collection(db, "movimientos"), snapshot => {
+        const acumulado = {};
+        
+    
+        snapshot.docs.forEach(doc => {
+            const m = doc.data();
+    
+            if(!m.fecha || !m.cantidad || Number(m.cantidad) <= 0) return;
+
+
+            const dateObj = new Date(m.fecha);
+            const dia = dateObj.toLocaleDateString('es-PE', {
+                weekday: 'short',
+                day: '2-digit'
+            }).toUpperCase();
+
+            acumulado[dia] = (acumulado[dia] || 0) + Number(m.cantidad);
+        });
+
+    
+        localStorage.setItem('devoluciones_cache', JSON.stringify(acumulado));
+        updateChart(acumulado);
+    });
+
+    
+    function updateChart(acumulado) {
+        const labels = Object.keys(acumulado);
+        const values = Object.values(acumulado);
+
+        if (chart) {
+            
+            chart.data.labels = labels;
+            chart.data.datasets[0].data = values;
+            chart.update('none'); 
+        } else {
+            chart = new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                        hoverBackgroundColor: '#3b82f6',
+                        borderRadius: 4,
+                        barThickness: 'flex',
+                        maxBarThickness: 30
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: { duration: 500 }, 
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            titleFont: { size: 10 },
+                            bodyFont: { size: 10 },
+                            displayColors: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: '#64748b', font: { size: 9, weight: 'bold' } },
+                            grid: { display: false }
+                        },
+                        y: {
+                            ticks: { color: '#64748b', font: { size: 9 } },
+                            grid: { color: 'rgba(255,255,255,0.05)' }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    window.exportarPDF = () => {
+        const img = canvas.toDataURL("image/png", 1.0);
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF('landscape');
+        
+        pdf.setFont("helvetica", "bold");
+        pdf.setFontSize(16);
+        pdf.setTextColor(37, 99, 235);
+        pdf.text("REPORTE DE DEVOLUCIONES - BODEGA THIAGO", 14, 16);
+        
+        pdf.setFontSize(10);
+        pdf.setTextColor(100);
+        pdf.text(`Fecha de impresión: ${new Date().toLocaleString()}`, 14, 23);
+        
+        pdf.addImage(img, 'PNG', 10, 35, 270, 130);
+        pdf.save("Reporte_Devoluciones_ThiagoOS.pdf");
+    };
+</script>
+
+</body>
+</html>

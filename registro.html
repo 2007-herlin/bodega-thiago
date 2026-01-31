@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --color1: #e9e9e9; --color2: #0000ff; --color3: #8abe8a;
+            --verde-boton: #28a745;
+        }
+        body {
+            background: #111; display: flex; justify-content: center;
+            align-items: center; height: 100vh; margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+        }
+        .container {
+            position: relative; width: 350px; padding: 35px 20px;
+            background: #000; border-radius: 18px; display: flex;
+            flex-direction: column; align-items: center; overflow: hidden;
+            z-index: 1; box-shadow: 0px 0px 50px 10px rgba(0, 255, 255, 0.1);
+        }
+        .container::before {
+            content: ""; position: absolute; width: 200%; height: 200%;
+            background: conic-gradient(var(--color1), var(--color2), var(--color3), var(--color1));
+            animation: girar 4s linear infinite; z-index: -2;
+        }
+        .container::after {
+            content: ""; position: absolute; inset: 4px; background: #111;
+            border-radius: 15px; z-index: -1;
+        }
+        @keyframes girar { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        
+        .formulario { width: 95%; color: white; z-index: 2; text-align: center; }
+        h2 { font-size: 1.6rem; margin: 0; }
+        .subtitle { font-size: 0.85rem; opacity: 0.7; margin-bottom: 10px; }
+
+        #mensajeError {
+            color: #ff4d4d;
+            font-size: 0.75rem;
+            min-height: 1.2rem;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .fila-doble { display: flex; gap: 8px; margin-bottom: 12px; }
+        .password-container { position: relative; width: 100%; display: flex; align-items: center; }
+        input {
+            width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #333;
+            background: #222; color: white; box-sizing: border-box; font-size: 0.85rem;
+        }
+        .toggle-password { position: absolute; right: 8px; cursor: pointer; color: #666; font-size: 0.8rem; }
+        input[readonly] { background: #151515; color: var(--color3); border: 1px dashed #444; cursor: not-allowed; }
+        
+        .btn-registrar {
+            width: 70%; padding: 10px; background-color: var(--verde-boton);
+            color: white; border: none; border-radius: 6px; font-weight: bold;
+            cursor: pointer; margin: 10px 0 10px 0;
+        }
+        .btn-regresar-top {
+            position: absolute; top: 15px; left: 15px; background: rgba(255, 255, 255, 0.05);
+            color: white; text-decoration: none; font-size: 0.75rem; padding: 4px 10px;
+            border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.1); z-index: 5;
+        }
+        .ya-tienes-cuenta { display: block; font-size: 0.8rem; color: #4a90e2; text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="login_principal.html" class="btn-regresar-top">← Volver</a>
+        <div class="formulario">
+            <h2>Crear cuenta</h2>
+            <p class="subtitle">Es rápido y fácil.</p>
+            
+            <div id="mensajeError"></div>
+
+            <div class="fila-doble">
+                <input type="text" id="nombreInput" placeholder="Nombres">
+                <input type="text" id="apellidosInput" placeholder="Apellidos">
+            </div>
+            <div class="fila-doble">
+                <input type="text" id="usuarioGenerado" placeholder="Usuario" readonly>
+                <div class="password-container">
+                    <input type="password" id="dniInput" placeholder="DNI">
+                    <i class="fa-solid fa-eye toggle-password" id="toggleDni"></i>
+                </div>
+            </div>
+            <div style="margin-bottom: 12px;"><input type="email" id="correoInput" placeholder="Correo electrónico"></div>
+            <div style="text-align: left; margin-bottom: 12px;">
+                <label style="font-size: 0.7rem; display: block; margin-bottom: 4px; opacity: 0.8;">Fecha de nacimiento</label>
+                <input type="text" id="fechaNacInput" placeholder="DD / MM / AAAA">
+            </div>
+            <button class="btn-registrar" id="btnRegistrar">Registrarte</button>
+            <a href="vincular_cuenta.html" class="ya-tienes-cuenta">¿Ya tienes una cuenta?</a>
+        </div>
+    </div>
+
+    <script>
+        const nombre = document.getElementById('nombreInput');
+        const dni = document.getElementById('dniInput');
+        const usuario = document.getElementById('usuarioGenerado');
+        const toggleIcon = document.getElementById('toggleDni');
+        const errorDiv = document.getElementById('mensajeError');
+
+        function actualizarUsuario() {
+            const primerNombre = nombre.value.trim().split(' ')[0].toLowerCase();
+            const numeroDni = dni.value.trim();
+            usuario.value = (primerNombre || numeroDni) ? primerNombre + numeroDni : "";
+        }
+        nombre.addEventListener('input', actualizarUsuario);
+        dni.addEventListener('input', actualizarUsuario);
+
+        toggleIcon.addEventListener('click', () => {
+            const type = dni.type === 'password' ? 'text' : 'password';
+            dni.type = type;
+            toggleIcon.classList.toggle('fa-eye');
+            toggleIcon.classList.toggle('fa-eye-slash');
+        });
+
+        document.getElementById('btnRegistrar').addEventListener('click', async () => {
+            errorDiv.textContent = ""; 
+
+            const datos = {
+                nombres: nombre.value,
+                apellidos: document.getElementById('apellidosInput').value,
+                usuario: usuario.value,
+                dni: dni.value,
+                correo: document.getElementById('correoInput').value,
+                fecha_nacimiento: document.getElementById('fechaNacInput').value
+            };
+
+            if(!datos.nombres || !datos.dni) {
+                errorDiv.textContent = "Nombres y DNI son obligatorios";
+                return;
+            }
+
+            try {
+                const respuesta = await fetch('http://127.0.0.1:5000/registrar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(datos)
+                });
+                
+                const res = await respuesta.json();
+
+                if(respuesta.ok) {
+                    
+                    window.location.href = "login_principal.html";
+                } else {
+                    
+                    errorDiv.textContent = res.mensaje;
+                }
+            } catch (err) { 
+                errorDiv.textContent = "Error: El servidor Python no responde."; 
+            }
+        });
+    </script>
+</body>
+</html>

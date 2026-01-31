@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <script src="seguridad.js"></script> ...
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thiago OS | Business Intelligence</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap');
+        
+        body { 
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f1f5f9; 
+            font-family: 'Inter', sans-serif; 
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        
+        .glass-card { 
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .glass-card:hover {
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+        }
+        
+        .mono { 
+            font-family: 'JetBrains Mono', monospace; 
+            font-weight: 500;
+        }
+        
+        .btn-month, .btn-quick { 
+            border: 1px solid rgba(255, 255, 255, 0.1); 
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.05);
+            font-weight: 600;
+        }
+        
+        .btn-month:hover, .btn-quick:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        .btn-month.active, .btn-quick.active { 
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            border-color: transparent;
+            color: white; 
+            box-shadow: 0 4px 20px rgba(79, 70, 229, 0.4);
+        }
+        
+        .gradient-text {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #ec4899 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        
+        .stat-card {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--gradient-color), transparent);
+        }
+        
+        input[type="date"] {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        input[type="date"]:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+        }
+        
+        table {
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        
+        table thead th {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+        }
+        
+        table tbody tr {
+            transition: all 0.2s ease;
+        }
+        
+        table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.03);
+        }
+        
+       
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+       
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        
+        .chart-fixed-container {
+            position: relative;
+            width: 100%;
+            height: 300px; 
+            min-height: 300px; 
+            max-height: 300px;
+            overflow: hidden;
+        }
+        
+       
+        @media (min-width: 1024px) {
+            .chart-fixed-container {
+                height: 320px;
+                min-height: 320px;
+                max-height: 320px;
+            }
+        }
+        
+        @media (max-width: 640px) {
+            .chart-fixed-container {
+                height: 280px;
+                min-height: 280px;
+                max-height: 280px;
+            }
+        }
+
+        .table-scroll {
+            max-height: 350px; 
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-6 lg:p-8">
+
+<div class="max-w-7xl mx-auto animate-fade-in">
+  
+    <header class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10">
+        <div class="flex-1">
+            <div class="flex items-center gap-3 mb-2">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 flex items-center justify-center">
+                    <i class="fas fa-chart-line text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl md:text-3xl font-extrabold uppercase tracking-tight">
+                        <span class="gradient-text">BODEGA - THIAGO </span> FINANCE
+                    </h1>
+                    <p class="text-xs text-slate-400 font-medium uppercase tracking-wider mt-1">Perú • Business Intelligence Dashboard</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="flex flex-wrap gap-3">
+            <button onclick="setFiltroRapido('hoy')" id="btnHoy" class="btn-quick px-5 py-2.5 rounded-xl text-xs font-semibold uppercase flex items-center gap-2">
+                <i class="fas fa-sun text-amber-400"></i>
+                <span>Hoy</span>
+            </button>
+            <button onclick="setFiltroRapido('semana')" id="btnSemana" class="btn-quick px-5 py-2.5 rounded-xl text-xs font-semibold uppercase flex items-center gap-2">
+                <i class="fas fa-calendar-week text-emerald-400"></i>
+                <span>Semana</span>
+            </button>
+            <button onclick="exportarPDF()" class="bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 text-white px-6 py-2.5 rounded-xl text-xs font-bold uppercase flex items-center gap-2 transition-all duration-300 shadow-lg hover:shadow-xl">
+                <i class="fas fa-file-pdf"></i>
+                <span>Exportar PDF</span>
+            </button>
+        </div>
+    </header>
+
+
+    <div class="glass-card p-4 rounded-2xl mb-8">
+        <p class="text-xs font-semibold text-slate-400 mb-4 uppercase tracking-wider">Seleccionar período</p>
+        <div class="flex gap-2 overflow-x-auto pb-2" id="monthSelector"></div>
+    </div>
+
+   
+    <div class="glass-card p-6 rounded-2xl mb-10 grid grid-cols-1 md:grid-cols-3 gap-6 items-end">
+        <div>
+            <p class="text-xs font-bold text-slate-300 mb-3 uppercase tracking-wider flex items-center gap-2">
+                <i class="fas fa-calendar-alt text-indigo-400"></i>
+                Rango de fechas
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="flex flex-col gap-2">
+                    <label class="text-[10px] font-semibold text-slate-400 uppercase">Fecha inicial</label>
+                    <input type="date" id="fechaIni" class="bg-slate-900/50 border border-slate-700/50 rounded-lg px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                </div>
+                <div class="flex flex-col gap-2">
+                    <label class="text-[10px] font-semibold text-slate-400 uppercase">Fecha final</label>
+                    <input type="date" id="fechaFin" class="bg-slate-900/50 border border-slate-700/50 rounded-lg px-4 py-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                </div>
+            </div>
+        </div>
+        
+        <div class="md:col-span-2 flex justify-end">
+            <button onclick="procesarContabilidad()" class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white px-8 py-3 rounded-xl text-sm font-bold uppercase flex items-center gap-3 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                <i class="fas fa-calculator"></i>
+                <span>Calcular métricas</span>
+                <i class="fas fa-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5 mb-10">
+        <div class="glass-card stat-card p-6 rounded-2xl" style="--gradient-color: #4f46e5;">
+            <div class="flex justify-between items-start mb-4">
+                <i class="fas fa-money-bill-wave text-indigo-400 text-xl"></i>
+                <span class="text-xs font-bold text-indigo-300 bg-indigo-500/10 px-2 py-1 rounded">INGRESOS</span>
+            </div>
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Ventas Brutas</p>
+            <h2 id="valVentas" class="text-2xl font-black text-white mt-1 mono">S/ 0.00</h2>
+            <div class="mt-4 pt-4 border-t border-slate-800/50">
+                <p class="text-[10px] text-slate-500">Total acumulado del período</p>
+            </div>
+        </div>
+        
+        <div class="glass-card stat-card p-6 rounded-2xl" style="--gradient-color: #64748b;">
+            <div class="flex justify-between items-start mb-4">
+                <i class="fas fa-boxes text-slate-400 text-xl"></i>
+                <span class="text-xs font-bold text-slate-300 bg-slate-500/10 px-2 py-1 rounded">INVERSIÓN</span>
+            </div>
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Costo Inversión</p>
+            <h2 id="valCostos" class="text-2xl font-black text-slate-300 mt-1 mono">S/ 0.00</h2>
+            <div class="mt-4 pt-4 border-t border-slate-800/50">
+                <p class="text-[10px] text-slate-500">Costo total de inventario</p>
+            </div>
+        </div>
+        
+        <div class="glass-card stat-card p-6 rounded-2xl" style="--gradient-color: #ef4444;">
+            <div class="flex justify-between items-start mb-4">
+                <i class="fas fa-trash-alt text-rose-400 text-xl"></i>
+                <span class="text-xs font-bold text-rose-300 bg-rose-500/10 px-2 py-1 rounded">PÉRDIDAS</span>
+            </div>
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Mermas</p>
+            <h2 id="valMermas" class="text-2xl font-black text-rose-400 mt-1 mono">S/ 0.00</h2>
+            <div class="mt-4 pt-4 border-t border-slate-800/50">
+                <p class="text-[10px] text-rose-500/70">Productos vencidos/dañados</p>
+            </div>
+        </div>
+        
+        <div class="glass-card stat-card p-6 rounded-2xl" style="--gradient-color: #f97316;">
+            <div class="flex justify-between items-start mb-4">
+                <i class="fas fa-exchange-alt text-amber-400 text-xl"></i>
+                <span class="text-xs font-bold text-amber-300 bg-amber-500/10 px-2 py-1 rounded">DEVOLUCIONES</span>
+            </div>
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Dev. Daño/Error</p>
+            <h2 id="valDevol" class="text-2xl font-black text-amber-400 mt-1 mono">S/ 0.00</h2>
+            <div class="mt-4 pt-4 border-t border-slate-800/50">
+                <p class="text-[10px] text-amber-500/70">Devoluciones a proveedor</p>
+            </div>
+        </div>
+        
+        <div class="glass-card stat-card p-6 rounded-2xl" style="--gradient-color: #10b981;">
+            <div class="flex justify-between items-start mb-4">
+                <i class="fas fa-trophy text-emerald-400 text-xl"></i>
+                <span class="text-xs font-bold text-emerald-300 bg-emerald-500/10 px-2 py-1 rounded">RESULTADO</span>
+            </div>
+            <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Utilidad Neta</p>
+            <h2 id="valNeto" class="text-2xl font-black text-emerald-400 mt-1 mono">S/ 0.00</h2>
+            <div class="mt-4 pt-4 border-t border-slate-800/50">
+                <p class="text-[10px] text-emerald-500/70">Rentabilidad operativa</p>
+            </div>
+        </div>
+    </div>
+
+  
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-10">
+     
+        <div class="glass-card p-6 rounded-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <p class="text-sm font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-chart-bar text-indigo-400"></i>
+                        Tendencia de Ventas
+                    </p>
+                    <p class="text-xs text-slate-500 mt-1">Evolución diaria de ventas brutas</p>
+                </div>
+                <div class="w-3 h-3 rounded-full bg-indigo-500 animate-pulse"></div>
+            </div>
+        
+            <div class="chart-fixed-container">
+                <canvas id="chartVentas"></canvas>
+            </div>
+        </div>
+        
+      
+        <div class="glass-card p-6 rounded-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <p class="text-sm font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-chart-line text-emerald-400"></i>
+                        Utilidad Neta
+                    </p>
+                    <p class="text-xs text-slate-500 mt-1">Rentabilidad por día del período</p>
+                </div>
+                <div class="w-3 h-3 rounded-full bg-emerald-500 animate-pulse"></div>
+            </div>
+       
+            <div class="chart-fixed-container">
+                <canvas id="chartNeto"></canvas>
+            </div>
+        </div>
+    </div>
+
+  
+    <div class="glass-card rounded-2xl overflow-hidden mb-6">
+        <div class="p-6 border-b border-slate-800/50">
+            <div class="flex justify-between items-center">
+                <div>
+                    <p class="text-sm font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                        <i class="fas fa-table text-slate-400"></i>
+                        Detalle por Día
+                    </p>
+                    <p class="text-xs text-slate-500 mt-1">Resumen financiero diario del período seleccionado</p>
+                </div>
+                <div class="text-xs text-slate-500 mono">
+                    <span id="totalDias">0</span> días mostrados
+                </div>
+            </div>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table class="w-full text-left" id="tablaMaster">
+                <thead class="bg-slate-900/50 text-xs font-bold text-slate-400 uppercase tracking-wider">
+                    <tr>
+                        <th class="p-4 pl-6">Fecha</th>
+                        <th class="p-4 text-right">
+                            <i class="fas fa-money-bill-wave text-indigo-400 mr-2"></i>
+                            Venta
+                        </th>
+                        <th class="p-4 text-right">
+                            <i class="fas fa-trash-alt text-rose-400 mr-2"></i>
+                            Merma
+                        </th>
+                        <th class="p-4 text-right pr-6">
+                            <i class="fas fa-trophy text-emerald-400 mr-2"></i>
+                            Neto
+                        </th>
+                    </tr>
+                </thead>
+                <tbody id="cuerpoTabla" class="text-sm mono"></tbody>
+            </table>
+        </div>
+        
+        <div class="p-4 border-t border-slate-800/50 text-center">
+            <p class="text-xs text-slate-500">Fin del reporte • Generado automáticamente por Bodega - Thiago </p>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAOCOC5rI_XGjHoM8e867HeRrptWZ4zsto",
+        authDomain: "thiago-pos.firebaseapp.com",
+        projectId: "thiago-pos",
+        storageBucket: "thiago-pos.firebasestorage.app",
+        messagingSenderId: "860612357646",
+        appId: "1:860612357646:web:f9ce56b858d43554cc165f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    let DB_SALIDAS = [], DB_INV = [], DB_MOV = [];
+    let chart1, chart2;
+
+    window.onload = () => { crearNavegacionMeses(); conectarFirebase(); };
+
+    function conectarFirebase() {
+        onSnapshot(collection(db, "inventario"), snap => { DB_INV = snap.docs.map(d => ({...d.data(), sku: d.id})); checkDataReady(); });
+        onSnapshot(collection(db, "salidas"), snap => { DB_SALIDAS = snap.docs.map(d => d.data()); checkDataReady(); });
+        onSnapshot(collection(db, "movimientos"), snap => { DB_MOV = snap.docs.map(d => d.data()); checkDataReady(); });
+    }
+
+    function checkDataReady() {
+        if(DB_SALIDAS.length > 0) seleccionarMes(new Date().getMonth());
+    }
+
+    window.setFiltroRapido = (tipo) => {
+        const ahora = new Date();
+        const offset = ahora.getTimezoneOffset() * 60000;
+        const local = new Date(ahora - offset).toISOString().split('T')[0];
+        
+        document.querySelectorAll('.btn-quick, .btn-month').forEach(b => b.classList.remove('active'));
+        
+        if(tipo === 'hoy') {
+            document.getElementById('fechaIni').value = local;
+            document.getElementById('fechaFin').value = local;
+            document.getElementById('btnHoy').classList.add('active');
+        } else if(tipo === 'semana') {
+            const h6 = new Date(ahora - offset);
+            h6.setDate(h6.getDate() - 6);
+            document.getElementById('fechaIni').value = h6.toISOString().split('T')[0];
+            document.getElementById('fechaFin').value = local;
+            document.getElementById('btnSemana').classList.add('active');
+        }
+        window.procesarContabilidad();
+    };
+
+    window.procesarContabilidad = () => {
+        const desde = document.getElementById('fechaIni').value;
+        const hasta = document.getElementById('fechaFin').value;
+        let diario = {};
+        let tDevolProveedor = 0;
+
+       
+        DB_SALIDAS.forEach(s => {
+            const f = s.fecha?.substring(0, 10);
+            if (f && f >= desde && f <= hasta) {
+                if (!diario[f]) diario[f] = { fecha: f, ventas: 0, costos: 0, mermas: 0 };
+                const item = DB_INV.find(i => i.nombre === s.nombre || i.sku === s.codigo);
+                const costoU = item ? (parseFloat(item.costo) || 0) : 0;
+                diario[f].ventas += (parseFloat(s.total) || 0);
+                diario[f].costos += (costoU * (parseFloat(s.cantidad) || 0));
+            }
+        });
+
+    
+        DB_MOV.forEach(m => {
+            let fM;
+            if(typeof m.fecha === 'number') {
+                fM = new Date(m.fecha).toISOString().substring(0, 10);
+            } else {
+                fM = m.fecha?.substring(0, 10);
+            }
+
+            if (fM && fM >= desde && fM <= hasta) {
+                const item = DB_INV.find(i => i.nombre === m.nombre);
+                const costoU = item ? (parseFloat(item.costo) || 0) : 0;
+                const totalMover = (costoU * (parseFloat(m.cantidad) || 0));
+
+                if (m.motivo === "Merma" || m.motivo === "Vencido") {
+                    if (diario[fM]) diario[fM].mermas += totalMover;
+                } else if (m.motivo === "Dañado" || m.motivo === "Error") {
+                    tDevolProveedor += totalMover;
+                }
+            }
+        });
+
+        actualizarUI(Object.values(diario).sort((a,b) => b.fecha.localeCompare(a.fecha)), tDevolProveedor);
+    };
+
+    function actualizarUI(datos, tDev) {
+        let tV = 0, tC = 0, tM = 0;
+        const tbody = document.getElementById('cuerpoTabla');
+        tbody.innerHTML = '';
+
+        datos.forEach((d, index) => {
+            const neto = d.ventas - d.costos - d.mermas;
+            tV += d.ventas; tC += d.costos; tM += d.mermas;
+            
+            const rowClass = index % 2 === 0 ? '' : 'bg-slate-900/10';
+            
+            tbody.innerHTML += `
+                <tr class="${rowClass}">
+                    <td class="p-4 pl-6">
+                        <div class="flex items-center gap-2">
+                            <i class="fas fa-calendar-day text-slate-500 text-xs"></i>
+                            <span>${d.fecha}</span>
+                        </div>
+                    </td>
+                    <td class="p-4 text-right font-medium">S/ ${d.ventas.toFixed(2)}</td>
+                    <td class="p-4 text-right text-rose-400 font-medium">S/ ${d.mermas.toFixed(2)}</td>
+                    <td class="p-4 text-right pr-6">
+                        <span class="font-bold ${neto >= 0 ? 'text-emerald-400' : 'text-rose-400'}">
+                            S/ ${neto.toFixed(2)}
+                        </span>
+                    </td>
+                </tr>`;
+        });
+
+        document.getElementById('totalDias').textContent = datos.length;
+        
+        document.getElementById('valVentas').innerText = `S/ ${tV.toFixed(2)}`;
+        document.getElementById('valCostos').innerText = `S/ ${tC.toFixed(2)}`;
+        document.getElementById('valMermas').innerText = `S/ ${tM.toFixed(2)}`;
+        document.getElementById('valDevol').innerText = `S/ ${tDev.toFixed(2)}`;
+        document.getElementById('valNeto').innerText = `S/ ${(tV - tC - tM).toFixed(2)}`;
+        renderCharts(datos);
+    }
+
+    function renderCharts(datos) {
+        const labels = datos.map(d => d.fecha).reverse();
+        
+        if(chart1) chart1.destroy(); 
+        if(chart2) chart2.destroy();
+       
+        const ctx1 = document.getElementById('chartVentas').getContext('2d');
+        const ctx2 = document.getElementById('chartNeto').getContext('2d');
+        
+        chart1 = new Chart(ctx1, {
+            type: 'bar',
+            data: { 
+                labels, 
+                datasets: [{
+                    label: 'Ventas (S/)',
+                    data: datos.map(d => d.ventas).reverse(), 
+                    backgroundColor: 'rgba(79, 70, 229, 0.7)',
+                    borderColor: 'rgba(79, 70, 229, 1)',
+                    borderWidth: 1,
+                    borderRadius: 6,
+                    hoverBackgroundColor: 'rgba(79, 70, 229, 0.9)'
+                }] 
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true, 
+                aspectRatio: 2, 
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)'
+                        },
+                        ticks: {
+                            color: 'rgba(255, 255, 255, 0.6)',
+                            callback: function(value) {
+                                return 'S/ ' + value.toLocaleString();
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)'
+                        },
+                        ticks: {
+                            color: 'rgba(255, 255, 255, 0.6)',
+                            maxRotation: 45,
+                            minRotation: 45
+                        }
+                    }
+                },
+                
+                layout: {
+                    padding: {
+                        top: 10,
+                        bottom: 10,
+                        left: 10,
+                        right: 10
+                    }
+                }
+            }
+        });
+        
+        
+        chart2 = new Chart(ctx2, {
+            type: 'line',
+            data: { 
+                labels, 
+                datasets: [{
+                    label: 'Utilidad Neta (S/)',
+                    data: datos.map(d => d.ventas - d.costos - d.mermas).reverse(),
+                    borderColor: 'rgba(16, 185, 129, 1)',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.3,
+                    pointBackgroundColor: 'rgba(16, 185, 129, 1)',
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }] 
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true, 
+                aspectRatio: 2, 
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)'
+                        },
+                        ticks: {
+                            color: 'rgba(255, 255, 255, 0.6)',
+                            callback: function(value) {
+                                return 'S/ ' + value.toLocaleString();
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            color: 'rgba(255, 255, 255, 0.05)'
+                        },
+                        ticks: {
+                            color: 'rgba(255, 255, 255, 0.6)',
+                            maxRotation: 45,
+                            minRotation: 45
+                        }
+                    }
+                },
+                
+                layout: {
+                    padding: {
+                        top: 10,
+                        bottom: 10,
+                        left: 10,
+                        right: 10
+                    }
+                }
+            }
+        });
+        
+        
+        setTimeout(() => {
+            chart1.resize();
+            chart2.resize();
+        }, 100);
+    }
+
+    function crearNavegacionMeses() {
+        const meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+        const selector = document.getElementById('monthSelector');
+        meses.forEach((m, i) => {
+            const btn = document.createElement('button');
+            btn.className = "btn-month px-5 py-2.5 rounded-xl text-xs font-semibold min-w-[70px]";
+            btn.innerHTML = `<span class="block">${m}</span><span class="text-[10px] text-slate-500 font-normal mt-1">2026</span>`;
+            btn.onclick = () => seleccionarMes(i, btn);
+            selector.appendChild(btn);
+        });
+    }
+
+    function seleccionarMes(idx, btn = null) {
+        if(!btn) btn = document.querySelectorAll('.btn-month')[idx];
+        document.querySelectorAll('.btn-month, .btn-quick').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const y = 2026;
+        document.getElementById('fechaIni').value = new Date(y, idx, 1).toISOString().split('T')[0];
+        document.getElementById('fechaFin').value = new Date(y, idx + 1, 0).toISOString().split('T')[0];
+        window.procesarContabilidad();
+    }
+    window.exportarPDF = () => {
+ 
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p', 'mm', 'a4');
+    
+    
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    let yPosition = 20;
+    const margin = 20;
+    
+    
+    const datos = obtenerDatosParaPDF();
+    const fechaIni = document.getElementById('fechaIni').value;
+    const fechaFin = document.getElementById('fechaFin').value;
+    
+    
+    doc.setFontSize(20);
+    doc.setTextColor(79, 70, 229); 
+    doc.setFont('helvetica', 'bold');
+    doc.text('REPORTE GENERAL BODEGA-THIAGO', pageWidth / 2, yPosition, { align: 'center' });
+    
+    yPosition += 8;
+    doc.setFontSize(10);
+    doc.setTextColor(100, 116, 139); 
+    doc.setFont('helvetica', 'normal');
+    doc.text('Perú • Business Intelligence Dashboard', pageWidth / 2, yPosition, { align: 'center' });
+    
+    yPosition += 10;
+    doc.setFontSize(9);
+    doc.setTextColor(0, 0, 0);
+    doc.text(`Período: ${formatearFecha(fechaIni)} - ${formatearFecha(fechaFin)}`, margin, yPosition);
+    
+    yPosition += 5;
+    doc.text(`Generado: ${new Date().toLocaleString('es-PE')}`, margin, yPosition);
+    
+    yPosition += 10;
+    
+ 
+    doc.setFontSize(14);
+    doc.setFont('helvetica', 'bold');
+    doc.setTextColor(15, 23, 42);
+    doc.text('MÉTRICAS FINANCIERAS', margin, yPosition);
+    
+    yPosition += 10;
+    
+    
+    const ventas = document.getElementById('valVentas').innerText;
+    const costos = document.getElementById('valCostos').innerText;
+    const mermas = document.getElementById('valMermas').innerText;
+    const devol = document.getElementById('valDevol').innerText;
+    const neto = document.getElementById('valNeto').innerText;
+    
+ 
+    const metricas = [
+        ['Ventas Brutas', ventas, '#4f46e5'],
+        ['Costo Inversión', costos, '#64748b'],
+        ['Mermas', mermas, '#ef4444'],
+        ['Dev. Daño/Error', devol, '#f97316'],
+        ['Utilidad Neta', neto, '#10b981']
+    ];
+    
+    metricas.forEach(([titulo, valor, color], index) => {
+        const x = margin + (index * 35);
+        if (x < pageWidth - margin) {
+            doc.setFillColor(color);
+            doc.rect(x, yPosition, 30, 15, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(8);
+            doc.text(titulo.toUpperCase(), x + 2, yPosition + 5);
+            doc.setFontSize(9);
+            doc.text(valor, x + 2, yPosition + 11);
+        }
+    });
+    
+    yPosition += 25;
+    
+    
+    doc.setFontSize(12);
+    doc.setTextColor(15, 23, 42);
+    doc.text('RESUMEN EJECUTIVO', margin, yPosition);
+    
+    yPosition += 8;
+    doc.setFontSize(9);
+    doc.setTextColor(71, 85, 105);
+    
+    const totalDias = datos.length;
+    const ventasTotales = datos.reduce((sum, d) => sum + d.ventas, 0);
+    const netoTotales = datos.reduce((sum, d) => sum + (d.ventas - d.costos - d.mermas), 0);
+    const margenNeto = ventasTotales > 0 ? (netoTotales / ventasTotales * 100).toFixed(1) : 0;
+    
+    doc.text(`• Período analizado: ${totalDias} días`, margin, yPosition);
+    yPosition += 5;
+    doc.text(`• Ventas totales: S/ ${ventasTotales.toFixed(2)}`, margin, yPosition);
+    yPosition += 5;
+    doc.text(`• Utilidad neta: S/ ${netoTotales.toFixed(2)} (${margenNeto}%)`, margin, yPosition);
+    yPosition += 10;
+    
+  
+    if (datos.length > 0) {
+        doc.setFontSize(12);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(15, 23, 42);
+        doc.text('DETALLE POR DÍA', margin, yPosition);
+        
+        yPosition += 8;
+   
+        const tableData = datos.map(d => [
+            d.fecha,
+            `S/ ${d.ventas.toFixed(2)}`,
+            `S/ ${d.mermas.toFixed(2)}`,
+            `S/ ${(d.ventas - d.costos - d.mermas).toFixed(2)}`
+        ]);
+        
+    
+        tableData.push([
+            'TOTAL',
+            `S/ ${ventasTotales.toFixed(2)}`,
+            `S/ ${datos.reduce((sum, d) => sum + d.mermas, 0).toFixed(2)}`,
+            `S/ ${netoTotales.toFixed(2)}`
+        ]);
+        
+        doc.autoTable({
+            startY: yPosition,
+            head: [['Fecha', 'Ventas', 'Mermas', 'Neto']],
+            body: tableData,
+            margin: { left: margin, right: margin },
+            headStyles: {
+                fillColor: [79, 70, 229],
+                textColor: 255,
+                fontStyle: 'bold',
+                fontSize: 9
+            },
+            bodyStyles: {
+                fontSize: 8,
+                textColor: [15, 23, 42]
+            },
+            alternateRowStyles: {
+                fillColor: [241, 245, 249]
+            },
+            columnStyles: {
+                0: { cellWidth: 35 },
+                1: { cellWidth: 40, halign: 'right' },
+                2: { cellWidth: 40, halign: 'right' },
+                3: { cellWidth: 40, halign: 'right' }
+            },
+            didDrawPage: function(data) {
+          
+                doc.setFontSize(8);
+                doc.setTextColor(100, 116, 139);
+                doc.text(
+                    `Página ${doc.internal.getNumberOfPages()}`,
+                    pageWidth / 2,
+                    pageHeight - 10,
+                    { align: 'center' }
+                );
+                doc.text(
+                    'Documento generado automáticamente por Bodega - Thiago ',
+                    pageWidth / 2,
+                    pageHeight - 5,
+                    { align: 'center' }
+                );
+            }
+        });
+        
+        yPosition = doc.lastAutoTable.finalY + 10;
+    }
+    
+   
+    if (yPosition < pageHeight - 50) {
+        doc.setFontSize(12);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(15, 23, 42);
+        doc.text('ANÁLISIS Y OBSERVACIONES', margin, yPosition);
+        
+        yPosition += 8;
+        doc.setFontSize(9);
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(71, 85, 105);
+        
+        const observaciones = generarObservaciones(datos);
+        observaciones.forEach((obs, index) => {
+            if (yPosition < pageHeight - 20) {
+                doc.text(`• ${obs}`, margin, yPosition);
+                yPosition += 5;
+            }
+        });
+    }
+    
+
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text('_________________________', pageWidth - margin - 50, pageHeight - 30);
+    doc.text('Responsable Financiero', pageWidth - margin - 35, pageHeight - 25);
+    
+    
+     const nombreArchivo = `Reporte_ThiagoOS_${fechaIni}_a_${fechaFin}.pdf`;
+    doc.save(nombreArchivo);
+    
+    
+    mostrarNotificacionPDF();
+};
+
+
+
+function obtenerDatosParaPDF() {
+    const tbody = document.getElementById('cuerpoTabla');
+    const filas = tbody.querySelectorAll('tr');
+    const datos = [];
+    
+    filas.forEach(fila => {
+        const celdas = fila.querySelectorAll('td');
+        if (celdas.length >= 4) {
+            const fecha = celdas[0].textContent.trim();
+            const ventas = parseFloat(celdas[1].textContent.replace('S/', '').trim());
+            const mermas = parseFloat(celdas[2].textContent.replace('S/', '').trim());
+            const neto = parseFloat(celdas[3].textContent.replace('S/', '').trim());
+            
+        
+            const costos = ventas - mermas - neto;
+            
+            datos.push({
+                fecha,
+                ventas,
+                costos: costos > 0 ? costos : 0,
+                mermas
+            });
+        }
+    });
+    
+    return datos;
+}
+
+function formatearFecha(fechaISO) {
+    const fecha = new Date(fechaISO);
+    return fecha.toLocaleDateString('es-PE', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+    });
+}
+
+function generarObservaciones(datos) {
+    const observaciones = [];
+    
+    if (datos.length === 0) {
+        observaciones.push('No hay datos para el período seleccionado');
+        return observaciones;
+    }
+    
+    
+    const ventasPromedio = datos.reduce((sum, d) => sum + d.ventas, 0) / datos.length;
+    const netoPromedio = datos.reduce((sum, d) => sum + (d.ventas - d.costos - d.mermas), 0) / datos.length;
+    
+    
+    const diasSinVentas = datos.filter(d => d.ventas === 0).length;
+    if (diasSinVentas > 0) {
+        observaciones.push(`${diasSinVentas} días sin ventas registradas`);
+    }
+    
+    
+    const margenUtilidad = ventasPromedio > 0 ? (netoPromedio / ventasPromedio * 100).toFixed(1) : 0;
+    observaciones.push(`Margen de utilidad promedio: ${margenUtilidad}%`);
+    
+    
+    const mejorDia = datos.reduce((mejor, actual) => {
+        const actualNeto = actual.ventas - actual.costos - actual.mermas;
+        const mejorNeto = mejor.ventas - mejor.costos - mejor.mermas;
+        return actualNeto > mejorNeto ? actual : mejor;
+    });
+    
+    const peorDia = datos.reduce((peor, actual) => {
+        const actualNeto = actual.ventas - actual.costos - actual.mermas;
+        const peorNeto = peor.ventas - peor.costos - peor.mermas;
+        return actualNeto < peorNeto ? actual : peor;
+    });
+    
+    observaciones.push(`Mejor día: ${mejorDia.fecha} (S/ ${(mejorDia.ventas - mejorDia.costos - mejorDia.mermas).toFixed(2)})`);
+    observaciones.push(`Peor día: ${peorDia.fecha} (S/ ${(peorDia.ventas - peorDia.costos - peorDia.mermas).toFixed(2)})`);
+    
+    return observaciones;
+}
+
+function mostrarNotificacionPDF() {
+ 
+    const notification = document.createElement('div');
+    notification.innerHTML = `
+        <div style="
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn 0.3s ease-out;
+        ">
+            <i class="fas fa-check-circle" style="font-size: 20px;"></i>
+            <div>
+                <strong>PDF Generado</strong>
+                <div style="font-size: 12px; opacity: 0.9;">Descarga iniciada automáticamente</div>
+            </div>
+        </div>
+    `;
+    
+
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+    `;
+    document.head.appendChild(style);
+    
+    document.body.appendChild(notification);
+    
+    
+    setTimeout(() => {
+        notification.style.animation = 'slideOut 0.3s ease-out forwards';
+        setTimeout(() => {
+            document.body.removeChild(notification);
+            document.head.removeChild(style);
+        }, 300);
+    }, 4000);
+}
+    
+   
+   
+</script>
+</body>
+</html>

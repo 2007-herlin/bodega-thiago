@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Bodega Thiago | Marco Legal y Políticas</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+    --bg:#08090a;
+    --card:#0f1113;
+    --accent:#3b82f6;
+    --accent-light:#60a5fa;
+    --text:#d1d5db;
+    --text-light:#f3f4f6;
+    --muted:#4b5563;
+    --border:#1f2226;
+    --warning:#ef4444;
+    --success:#10b981;
+    --info:#3b82f6;
+}
+
+*{box-sizing:border-box}
+body{
+    margin:0;
+    padding:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter','Segoe UI',system-ui,sans-serif;
+    line-height:1.5;
+    padding:20px;
+}
+
+
+.infografia-container {
+    max-width:1200px;
+    margin:0 auto;
+    padding:20px;
+    display:grid;
+    grid-template-columns:1fr;
+    gap:24px;
+}
+
+
+.header-infografia {
+    background:var(--card);
+    border-radius:8px;
+    padding:24px;
+    text-align:center;
+    border:1px solid var(--border);
+    position:relative;
+    overflow:hidden;
+    margin-bottom:10px;
+}
+
+.header-infografia::before {
+    content:"";
+    position:absolute;
+    top:0;
+    left:0;
+    width:100%;
+    height:4px;
+    background:var(--accent);
+}
+
+.logo-container {
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    margin-bottom:20px;
+}
+
+.logo-icon {
+    width:70px;
+    height:70px;
+    background:var(--accent);
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin-bottom:15px;
+}
+
+.logo-icon span {
+    font-size:32px;
+    font-weight:900;
+    color:var(--bg);
+}
+
+.header-infografia h1 {
+    margin:0;
+    font-size:38px;
+    font-weight:bold;
+    letter-spacing:-0.5px;
+    color:#3b82f6;
+}
+
+.header-infografia h1 span {
+    color:#3b82f6;
+}
+
+.header-infografia .tagline {
+    margin-top:10px;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:2px;
+    color:var(--muted);
+    font-weight:600;
+}
+
+.header-infografia .meta-info {
+    display:flex;
+    justify-content:center;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-top:20px;
+}
+
+.meta-item {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    background:#16191d;
+    padding:6px 12px;
+    border-radius:50px;
+    font-size:11px;
+    font-weight:600;
+    border:1px solid var(--border);
+}
+
+.meta-icon {
+    color:var(--accent);
+    font-weight:bold;
+}
+
+.infografia-grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(350px, 1fr));
+    gap:20px;
+}
+
+.infografia-card {
+    background:var(--card);
+    border-radius:8px;
+    padding:20px;
+    border:1px solid var(--border);
+    display:flex;
+    flex-direction:column;
+}
+
+.card-header {
+    display:flex;
+    align-items:center;
+    margin-bottom:18px;
+    padding-bottom:12px;
+    border-bottom:1px solid var(--border);
+}
+
+.card-icon {
+    width:50px;
+    height:50px;
+    background:#16191d;
+    border-radius:8px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin-right:15px;
+    color:var(--accent);
+    font-size:22px;
+    border:1px solid var(--border);
+}
+
+.card-header h2 {
+    margin:0;
+    font-size:18px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    color:var(--accent);
+}
+
+.card-content {
+    flex-grow:1;
+}
+
+.card-content p {
+    font-size:13px;
+    line-height:1.6;
+    color:var(--text);
+    margin:10px 0;
+}
+
+.card-content ul {
+    padding-left:20px;
+    margin:15px 0;
+}
+
+.card-content li {
+    font-size:13px;
+    margin-bottom:10px;
+    color:var(--text);
+    position:relative;
+    padding-left:8px;
+}
+
+.card-content li::before {
+    content:"•";
+    color:var(--accent);
+    font-weight:bold;
+    position:absolute;
+    left:-12px;
+}
+
+
+.card-historia {
+    border-top:4px solid var(--accent);
+}
+
+.card-politicas {
+    border-top:4px solid var(--accent);
+}
+
+.card-seguridad {
+    border-top:4px solid var(--success);
+}
+
+.card-datos {
+    border-top:4px solid #8b5cf6;
+}
+
+.card-roles {
+    border-top:4px solid #f59e0b;
+}
+
+.card-responsabilidad {
+    border-top:4px solid var(--warning);
+}
+
+.card-compromiso {
+    border-top:4px solid #06b6d4;
+}
+
+.badge {
+    display:inline-block;
+    background:#16191d;
+    color:var(--accent);
+    font-size:10px;
+    padding:4px 10px;
+    border-radius:50px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+    margin:8px 0;
+    border:1px solid var(--border);
+}
+
+.warning-badge {
+    background:rgba(239,68,68,0.1);
+    color:var(--warning);
+}
+
+
+.visual-element {
+    height:4px;
+    width:60px;
+    background:var(--accent);
+    border-radius:2px;
+    margin:15px 0;
+}
+
+.visual-element-small {
+    height:3px;
+    width:40px;
+    background:var(--accent);
+    border-radius:2px;
+    margin:10px 0;
+}
+
+
+.footer-infografia {
+    text-align:center;
+    padding:20px;
+    margin-top:30px;
+    font-size:11px;
+    color:var(--muted);
+    border-top:1px solid var(--border);
+    text-transform:uppercase;
+    letter-spacing:1px;
+    font-weight:600;
+}
+
+
+@media (max-width: 768px) {
+    .infografia-grid {
+        grid-template-columns:1fr;
+    }
+    
+    .header-infografia h1 {
+        font-size:32px;
+    }
+    
+    .infografia-container {
+        padding:15px;
+    }
+}
+
+@media (max-width: 480px) {
+    .header-infografia {
+        padding:20px 15px;
+    }
+    
+    .header-infografia h1 {
+        font-size:28px;
+    }
+    
+    .meta-info {
+        flex-direction:column;
+        align-items:center;
+    }
+}
+</style>
+
+</head>
+
+<body>
+<div class="infografia-container">
+
+
+<header class="header-infografia">
+    <div class="logo-container">
+        <div class="logo-icon">
+            <span>T</span>
+        </div>
+        <h1>BODEGA <span>THIAGO</span></h1>
+        <p class="tagline">Marco Legal & Políticas Institucionales</p>
+    </div>
+    
+    <div class="meta-info">
+        <div class="meta-item">
+            <span class="meta-icon">📍</span>
+            <span>Chincha, Ica - Perú</span>
+        </div>
+        <div class="meta-item">
+            <span class="meta-icon">📅</span>
+            <span>Fundada en 2018</span>
+        </div>
+        <div class="meta-item">
+            <span class="meta-icon">🛡️</span>
+            <span>Documento Interno</span>
+        </div>
+    </div>
+</header>
+
+
+<div class="infografia-grid">
+    
+
+    <div class="infografia-card card-historia">
+        <div class="card-header">
+            <div class="card-icon">🏛️</div>
+            <h2>Historia Institucional</h2>
+        </div>
+        <div class="card-content">
+            <div class="visual-element-small"></div>
+            <p>La <strong>Bodega Thiago</strong> fue fundada en el año <strong>2018</strong> en el sector <strong>Señor de los Milagros</strong>, distrito de <strong>Chincha</strong>, región <strong>Ica</strong>.</p>
+            <p>Desde sus inicios, la bodega ha operado bajo principios de orden, responsabilidad y control, incorporando progresivamente sistemas digitales para garantizar trazabilidad y seguridad.</p>
+            <div class="visual-element"></div>
+            <div class="badge">Compromiso con la Innovación</div>
+        </div>
+    </div>
+
+
+    <div class="infografia-card card-politicas">
+        <div class="card-header">
+            <div class="card-icon">📋</div>
+            <h2>Políticas Generales</h2>
+        </div>
+        <div class="card-content">
+            <div class="visual-element-small"></div>
+            <p>Reglas fundamentales que rigen la operación diaria de la bodega:</p>
+            <ul>
+                <li>El sistema es de uso exclusivo del personal autorizado.</li>
+                <li>Todo movimiento debe registrarse obligatoriamente.</li>
+                <li>Está prohibida la alteración de datos sin autorización.</li>
+                <li>Los accesos se controlan por rol y credenciales.</li>
+                <li>El incumplimiento genera sanciones internas.</li>
+            </ul>
+            <div class="visual-element"></div>
+            <div class="badge">Cumplimiento Obligatorio</div>
+        </div>
+    </div>
+
+   
+    <div class="infografia-card card-seguridad">
+        <div class="card-header">
+            <div class="card-icon">🛡️</div>
+            <h2>Seguridad y Salud Laboral</h2>
+        </div>
+        <div class="card-content">
+            <div class="visual-element-small"></div>
+            <p>En cumplimiento de la <strong>Ley N.º 29783</strong>, la Bodega Thiago garantiza:</p>
+            <ul>
+                <li>Ambiente laboral seguro y saludable.</li>
+                <li>Prevención de riesgos ocupacionales.</li>
+                <li>Uso adecuado de equipos y herramientas.</li>
+                <li>Capacitación continua al personal.</li>
+                <li>Protocolos de emergencia establecidos.</li>
+            </ul>
+            <div class="visual-element"></div>
+            <div class="badge">Ley N.º 29783</div>
+        </div>
+    </div>
+
+  
+    <div class="infografia-card card-datos">
+        <div class="card-header">
+            <div class="card-icon">🔐</div>
+            <h2>Protección de Datos</h2>
+        </div>
+        <div class="card-content">
+            <div class="visual-element-small"></div>
+            <div class="badge">Ley N.º 29733</div>
+            <p>Los datos de clientes y trabajadores son tratados de forma confidencial y utilizados únicamente para fines operativos y administrativos.</p>
+            <ul>
+                <li>No se comparten datos con terceros sin consentimiento.</li>
+                <li>El acceso es restringido por rol y necesidad.</li>
+                <li>Las credenciales son personales e intransferibles.</li>
+                <li>Se registran todas las acciones dentro del sistema.</li>
+                <li>Almacenamiento seguro de información sensible.</li>
+            </ul>
+        </div>
+    </div>
+
+  
+    <div class="infografia-card card-roles">
+        <div class="card-header">
+            <div class="card-icon">👥</div>
+            <h2>Roles del Sistema</h2>
+        </div>
+        <div class="card-content">
+            <div class="visual-element-small"></div>
+            <p>Estructura de permisos para garantizar seguridad y operatividad:</p>
+            <ul>
+                <li><strong>Administrador:</strong> Control total del sistema, configuración y usuarios.</li>
+                <li><strong>Supervisor:</strong> Visualización completa, control de operaciones y reportes.</li>
+                <li><strong>Vendedor/Operador:</strong> Solo lectura y registros específicos autorizados.</li>
+            </ul>
+            <div class="visual-element"></div>
+            <p><em>Cada rol tiene permisos definidos y responsabilidades claras.</em></p>
+        </div>
+    </div>
+
+
+    <div class="infografia-card card-responsabilidad">
+        <div class="card-header">
+            <div class="card-icon">⚖️</div>
+            <h2>Responsabilidad Legal</h2>
+        </div>
+        <div class="card-content">
+            <div class="visual-element-small"></div>
+            <div class="badge warning-badge">Alta Prioridad</div>
+            <p>Todo trabajador es responsable del uso correcto del sistema. Infracciones consideradas graves:</p>
+            <ul>
+                <li>Manipulación indebida de información.</li>
+                <li>Alteración o eliminación no autorizada de datos.</li>
+                <li>Uso de credenciales ajenas o compartir las propias.</li>
+                <li>Divulgación de información confidencial a terceros.</li>
+            </ul>
+            <p><strong>Consecuencias:</strong></p>
+            <ul>
+                <li>Sanciones administrativas inmediatas.</li>
+                <li>Despido conforme a la ley laboral peruana.</li>
+                <li>Acciones legales civiles o penales según corresponda.</li>
+            </ul>
+        </div>
+    </div>
+
+
+    <div class="infografia-card card-compromiso">
+        <div class="card-header">
+            <div class="card-icon">🤝</div>
+            <h2>Compromiso Institucional</h2>
+        </div>
+        <div class="card-content">
+            <div class="visual-element-small"></div>
+            <p>La Bodega Thiago reafirma su compromiso con:</p>
+            <ul>
+                <li>La legalidad en todas sus operaciones.</li>
+                <li>La seguridad de la información de clientes y colaboradores.</li>
+                <li>El uso responsable de la tecnología como herramienta de crecimiento.</li>
+                <li>El desarrollo sostenible de la organización.</li>
+                <li>La transparencia en los procesos internos.</li>
+            </ul>
+            <div class="visual-element"></div>
+            <div class="badge">Visión 2025</div>
+        </div>
+    </div>
+
+</div>
+
+<footer class="footer-infografia">
+    Bodega Thiago © 2018 · Chincha – Ica · Documento de uso interno
+</footer>
+
+</div>
+</body>
+</html>

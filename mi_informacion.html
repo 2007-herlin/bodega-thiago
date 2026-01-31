@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Sistema Bodega Thiago | Fichas A4</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --accent: #3b82f6; 
+            --bg: #08090a; 
+            --card: #0f1113; 
+            --border: #1f2226; 
+            --info: #3b82f6; 
+            --danger: #ef4444; 
+            --text: #d1d5db; 
+            --muted: #4b5563; 
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background: var(--bg); 
+            color: var(--text); 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            padding: 20px; 
+        }
+
+        #contenedor-principal { display: flex; flex-direction: column; gap: 40px; padding-bottom: 100px; }
+
+        .hoja-a4 { 
+            width: 210mm; 
+            min-height: 297mm; 
+            background: var(--card); 
+            border: 1px solid var(--border); 
+            padding: 20mm; 
+            position: relative; 
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header { 
+            border-bottom: 1px solid #1f2226; 
+            padding-bottom: 15px; 
+            margin-bottom: 25px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: flex-start; 
+        }
+        .header h1 { 
+            font-size: 24px; 
+            font-weight: bold; 
+            color: #3b82f6; 
+            letter-spacing: -0.5px; 
+        }
+        .header p { 
+            color: #4b5563; 
+            font-size: 11px; 
+            margin-top: 4px; 
+        }
+        .folio-info { 
+            text-align: right; 
+            font-family: 'Monaco', 'Consolas', monospace; 
+            background: #131518; 
+            padding: 8px 12px; 
+            border-radius: 6px; 
+            border: 1px solid var(--border); 
+        }
+
+        .seccion { margin-top: 24px; }
+        .seccion-titulo { 
+            font-size: 10px; 
+            font-weight: 600; 
+            color: #3b82f6; 
+            text-transform: uppercase; 
+            border-bottom: 1px solid #1f2226; 
+            margin-bottom: 16px; 
+            padding-bottom: 8px; 
+        }
+        
+        .grid-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .full { grid-column: span 2; }
+        
+        .campo { 
+            background: #16191d; 
+            border: 1px solid #2a2e35; 
+            padding: 12px; 
+            border-radius: 6px; 
+            transition: all 0.2s; 
+        }
+        .campo:focus-within { 
+            border-color: var(--accent); 
+            background: #131518; 
+        }
+        .label { 
+            font-size: 10px; 
+            color: #4b5563; 
+            font-weight: 600; 
+            text-transform: uppercase; 
+            margin-bottom: 6px; 
+            display: block; 
+            letter-spacing: 0.5px; 
+        }
+        .value { 
+            font-size: 13px; 
+            color: #fff; 
+            outline: none; 
+            min-height: 1.3em; 
+            font-weight: 400; 
+            line-height: 1.4; 
+        }
+        .value:empty::after { 
+            content: attr(data-placeholder); 
+            color: #6b7280; 
+            font-weight: normal; 
+        }
+
+        .footer-hoja { 
+            margin-top: auto; 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 30px; 
+            padding-top: 50px; 
+        }
+        .caja-firma { 
+            border: 1px solid #2a2e35; 
+            padding: 16px; 
+            font-size: 10px; 
+            height: 120px; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: space-between; 
+            border-radius: 6px; 
+            background: #131518; 
+        }
+        .linea-firma { 
+            border-top: 1px solid #374151; 
+            text-align: center; 
+            padding-top: 8px; 
+            font-weight: 600; 
+            color: #9ca3af; 
+        }
+
+        .acciones-flotantes { 
+            position: absolute; 
+            top: 20px; 
+            right: -155px; 
+            display: flex; 
+            flex-direction: column; 
+            gap: 10px; 
+        }
+        .btn { 
+            border: none; 
+            padding: 12px 16px; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-weight: 600; 
+            width: 140px; 
+            color: white; 
+            font-size: 11px; 
+            text-transform: uppercase; 
+            transition: all 0.2s; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            gap: 8px; 
+            letter-spacing: 0.5px; 
+        }
+        .btn-save { background: var(--accent); }
+        .btn-pdf { background: var(--accent); }
+        .btn-del { background: var(--danger); margin-top: 20px; }
+        .btn:hover { transform: translateY(-2px); }
+
+        #btn-nuevo { 
+            position: fixed; 
+            bottom: 30px; 
+            left: 50%; 
+            transform: translateX(-50%); 
+            padding: 12px 24px; 
+            background: var(--accent); 
+            color: white; 
+            border-radius: 6px; 
+            border: none; 
+            font-weight: 600; 
+            cursor: pointer; 
+            z-index: 100; 
+            font-size: 11px; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px; 
+        }
+
+        #modal-confirmacion {
+            display: none; 
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%;
+            background: rgba(0,0,0,0.7); 
+            z-index: 10000; 
+            align-items: center; 
+            justify-content: center;
+        }
+        .modal-content {
+            background: var(--card); 
+            border: 1px solid var(--border); 
+            padding: 24px;
+            border-radius: 8px; 
+            text-align: center; 
+            max-width: 400px; 
+        }
+        .modal-btns { display: flex; gap: 12px; justify-content: center; margin-top: 20px; }
+        .btn-modal { padding: 8px 20px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; text-transform: uppercase; font-size: 11px; }
+        .btn-si { background: var(--danger); color: white; }
+        .btn-no { background: #374151; color: #d1d5db; }
+
+        #toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { 
+            background: #1f2226; 
+            color: white; 
+            padding: 12px 16px; 
+            border-radius: 6px; 
+            border-left: 4px solid var(--accent); 
+            min-width: 250px;
+            animation: slideIn 0.3s ease-out forwards;
+            font-size: 13px; 
+            display: flex; 
+            align-items: center; 
+            justify-content: space-between;
+            font-weight: 400;
+        }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+        @media print {
+            body * { visibility: hidden; }
+            #print-section, #print-section * { visibility: visible; }
+            #print-section { position: absolute; left: 0; top: 0; width: 210mm; height: 297mm; background: white !important; color: black !important; }
+            .acciones-flotantes, #btn-nuevo, #modal-confirmacion { display: none !important; }
+            .hoja-a4 { box-shadow: none !important; border: none !important; background: white !important; color: black !important; }
+            .value { color: black !important; border-bottom: 1px solid #ccc !important; }
+            .seccion-titulo { color: #1d4ed8 !important; border-bottom: 2px solid black !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast-container"></div>
+    
+    <div id="modal-confirmacion">
+        <div class="modal-content">
+            <h3 style="color: var(--danger); margin-bottom: 12px; font-size: 16px;">⚠️ ADVERTENCIA</h3>
+            <p style="color: #9ca3af; line-height: 1.5; font-size: 13px;">¿Estás seguro de eliminar este registro permanentemente?</p>
+            <div class="modal-btns">
+                <button class="btn-modal btn-si" id="confirmar-si">SÍ, ELIMINAR</button>
+                <button class="btn-modal btn-no" id="confirmar-no">CANCELAR</button>
+            </div>
+        </div>
+    </div>
+
+    <button id="btn-nuevo" onclick="crearNuevaFicha()">+ NUEVO TRABAJADOR</button>
+    <div id="contenedor-principal"></div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, getDocs, addDoc, updateDoc, doc, deleteDoc, query } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyAOCOC5rI_XGjHoM8e867HeRrptWZ4zsto",
+        authDomain: "thiago-pos.firebaseapp.com",
+        projectId: "thiago-pos",
+        storageBucket: "thiago-pos.firebasestorage.app",
+        messagingSenderId: "860612357646",
+        appId: "1:860612357646:web:f9ce56b858d43554cc165f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const personalCol = collection(db, "fichas_personal");
+
+    window.notify = (msg, type = 'success') => {
+        const colors = { success: "#10b981", error: "#ef4444", info: "#3b82f6", warn: "#f59e0b" };
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.style.borderLeftColor = colors[type];
+        toast.innerHTML = `<span>${msg}</span>`;
+        container.appendChild(toast);
+        setTimeout(() => {
+            toast.style.animation = "fadeOut 0.5s ease-out forwards";
+            setTimeout(() => toast.remove(), 500);
+        }, 3500);
+    };
+
+    const pedirConfirmacion = () => {
+        return new Promise((resolve) => {
+            const modal = document.getElementById('modal-confirmacion');
+            const btnSi = document.getElementById('confirmar-si');
+            const btnNo = document.getElementById('confirmar-no');
+
+            modal.style.display = 'flex';
+
+            const cerrar = (valor) => {
+                modal.style.display = 'none';
+                btnSi.onclick = null;
+                btnNo.onclick = null;
+                resolve(valor);
+            };
+
+            btnSi.onclick = () => cerrar(true);
+            btnNo.onclick = () => cerrar(false);
+        });
+    };
+    function cargarDesdeCache() {
+    const cache = localStorage.getItem("fichas_cache");
+    if (!cache) return false;
+
+    const data = JSON.parse(cache);
+    const container = document.getElementById('contenedor-principal');
+    container.innerHTML = "";
+
+    data.forEach(item => renderizarFicha(item.data, item.id));
+    return true;
+}
+
+
+   async function cargarDatos() {
+    
+    const cacheUsado = cargarDesdeCache();
+    if (cacheUsado) {
+        notify("Datos cargados desde caché", "info");
+    }
+
+    try {
+        const q = query(personalCol);
+        const snapshot = await getDocs(q);
+
+        const data = [];
+        snapshot.forEach(docSnap => {
+            data.push({ id: docSnap.id, data: docSnap.data() });
+        });
+
+      
+        localStorage.setItem("fichas_cache", JSON.stringify(data));
+
+
+        const container = document.getElementById('contenedor-principal');
+        container.innerHTML = "";
+        data.forEach(item => renderizarFicha(item.data, item.id));
+
+        notify(`✔ ${data.length} registros actualizados`, "success");
+
+    } catch (e) {
+        notify("❌ Error al conectar con la base de datos", "error");
+    }
+}
+
+
+    window.crearNuevaFicha = async () => {
+        const nuevaData = {
+            nombre: "NUEVO TRABAJADOR", dni: "", civil: "", cel: "", nac: "", dir: "", ref: "",
+            cargo: "", sueldo: "", fecha_ingreso: "", emergencia_nom: "", emergencia_cel: "",
+            folio: "REG-" + (Math.floor(Math.random() * 900) + 100),
+            fecha_sistema: new Date().toLocaleDateString()
+        };
+        try {
+            await addDoc(personalCol, nuevaData);
+            notify("¡Registro creado con éxito!");
+            cargarDatos();
+        } catch (e) { notify("Error al crear registro", "error"); }
+    };
+
+    function renderizarFicha(d, fId) {
+        const html = `
+            <div class="hoja-a4" id="f-${fId}">
+                <div class="acciones-flotantes">
+                    <button class="btn btn-save" onclick="guardarFicha('${fId}')">💾 GUARDAR</button>
+                    <button class="btn btn-pdf" onclick="descargarPDF('f-${fId}')">📄 DESCARGAR PDF</button>
+                    <button class="btn btn-del" onclick="borrarFicha('${fId}')">✕ ELIMINAR</button>
+                </div>
+                <div class="header">
+                    <div><h1>BODEGA THIAGO S.A.</h1><p>DECLARACIÓN JURADA DE PERSONAL</p></div>
+                    <div class="folio-info">
+                        <span class="label">N° REGISTRO</span>
+                        <div style="font-size: 18px; color: var(--accent); font-weight: bold;">${d.folio || '---'}</div>
+                        <div class="label">${d.fecha_sistema || ''}</div>
+                    </div>
+                </div>
+                <div class="seccion">
+                    <div class="seccion-titulo">1. Datos de Identidad</div>
+                    <div class="grid-campos">
+                        <div class="campo full"><span class="label">Apellidos y Nombres</span><div class="value" contenteditable="true" id="nom-${fId}">${d.nombre || ''}</div></div>
+                        <div class="campo"><span class="label">DNI / Pasaporte</span><div class="value" contenteditable="true" id="dni-${fId}">${d.dni || ''}</div></div>
+                        <div class="campo"><span class="label">Estado Civil</span><div class="value" contenteditable="true" id="civ-${fId}">${d.civil || ''}</div></div>
+                        <div class="campo"><span class="label">Celular</span><div class="value" contenteditable="true" id="cel-${fId}">${d.cel || ''}</div></div>
+                        <div class="campo"><span class="label">Fecha de Nacimiento</span><div class="value" contenteditable="true" id="nac-${fId}">${d.nac || ''}</div></div>
+                        <div class="campo full"><span class="label">Dirección de Domicilio</span><div class="value" contenteditable="true" id="dir-${fId}">${d.dir || ''}</div></div>
+                        <div class="campo full"><span class="label">Referencia de Ubicación</span><div class="value" contenteditable="true" id="ref-${fId}">${d.ref || ''}</div></div>
+                    </div>
+                </div>
+                <div class="seccion">
+                    <div class="seccion-titulo">2. Información Laboral</div>
+                    <div class="grid-campos">
+                        <div class="campo"><span class="label">Cargo</span><div class="value" contenteditable="true" id="car-${fId}">${d.cargo || ''}</div></div>
+                        <div class="campo"><span class="label">Sueldo Pactado</span><div class="value" contenteditable="true" id="sue-${fId}">${d.sueldo || ''}</div></div>
+                        <div class="campo"><span class="label">Fecha de Ingreso</span><div class="value" contenteditable="true" id="ing-${fId}">${d.fecha_ingreso || ''}</div></div>
+                    </div>
+                </div>
+                <div class="seccion">
+                    <div class="seccion-titulo">3. Contacto de Emergencia</div>
+                    <div class="grid-campos">
+                        <div class="campo full"><span class="label">Nombre de Contacto</span><div class="value" contenteditable="true" id="enom-${fId}">${d.emergencia_nom || ''}</div></div>
+                        <div class="campo full"><span class="label">Parentesco / Teléfono</span><div class="value" contenteditable="true" id="ecel-${fId}">${d.emergencia_cel || ''}</div></div>
+                    </div>
+                </div>
+                <div class="footer-hoja">
+                    <div class="caja-firma">
+                        <p style="font-size:10px; color: #6b7280; line-height: 1.4;">Declaro que la información proporcionada es verdadera.</p>
+                        <div class="linea-firma">Firma del Trabajador</div>
+                    </div>
+                    <div class="caja-firma" style="align-items: center; justify-content: flex-end;">
+                        <div style="width: 45px; height: 60px; border: 1px solid #374151; margin-bottom:5px; background: #16191d;"></div>
+                        <div class="label">Huella</div>
+                    </div>
+                </div>
+            </div>`;
+        document.getElementById('contenedor-principal').insertAdjacentHTML('beforeend', html);
+    }
+
+    window.guardarFicha = async (id) => {
+        notify("Guardando cambios...", "info");
+        const docRef = doc(db, "fichas_personal", id);
+        try {
+            await updateDoc(docRef, {
+                nombre: document.getElementById(`nom-${id}`).innerText,
+                dni: document.getElementById(`dni-${id}`).innerText,
+                civil: document.getElementById(`civ-${id}`).innerText,
+                cel: document.getElementById(`cel-${id}`).innerText,
+                nac: document.getElementById(`nac-${id}`).innerText,
+                dir: document.getElementById(`dir-${id}`).innerText,
+                ref: document.getElementById(`ref-${id}`).innerText,
+                cargo: document.getElementById(`car-${id}`).innerText,
+                sueldo: document.getElementById(`sue-${id}`).innerText,
+                fecha_ingreso: document.getElementById(`ing-${id}`).innerText,
+                emergencia_nom: document.getElementById(`enom-${id}`).innerText,
+                emergencia_cel: document.getElementById(`ecel-${id}`).innerText
+            });
+            notify("✅ Datos actualizados correctamente");
+        } catch (e) { notify("❌ Error al guardar", "error"); }
+    };
+
+    window.borrarFicha = async (id) => {
+        const confirmacion = await pedirConfirmacion();
+        
+        if(confirmacion) {
+            notify("Eliminando...", "warn");
+            try {
+                await deleteDoc(doc(db, "fichas_personal", id));
+                document.getElementById(`f-${id}`).remove();
+                notify("Registro eliminado correctamente", "error");
+            } catch (e) { notify("No se pudo eliminar", "error"); }
+        }
+    };
+
+    window.descargarPDF = (fId) => {
+        const ficha = document.getElementById(fId);
+        ficha.id = "print-section"; 
+        notify("Abriendo panel de impresión...", "info");
+        setTimeout(() => {
+            window.print();
+            ficha.id = fId;
+            notify("✅ Proceso terminado");
+        }, 500);
+    };
+
+    cargarDatos();
+</script>
+</body>
+</html>

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thiago Logística</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #020617; color: #f8fafc; }
+        .fila { display: flex; justify-content: space-between; align-items: center; padding: 8px 20px; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 11px; }
+        .header { display: flex; justify-content: space-between; padding: 10px 20px; background: #1e3a8a; }
+        .scroll { max-height: 420px; overflow-y: auto; }
+        .bloqueado-visual { opacity: 0.4; filter: grayscale(1); }
+        input, select { outline: none; border: 1px solid rgba(255,255,255,0.05); }
+        input:focus, select:focus { border-color: #3b82f6; }
+        
+   
+        .toast { position: fixed; bottom: 20px; right: 20px; background: #0f172a; border-left: 4px solid #3b82f6; padding: 12px 16px; font-size: 11px; border-radius: 6px; box-shadow:0 10px 25px rgba(0,0,0,.6); opacity: 0; transform: translateY(20px); transition: .3s ease; z-index: 9999; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; z-index: 10000; backdrop-filter: blur(4px); }
+        .modal-overlay.show { display: flex; }
+    </style>
+</head>
+<body class="p-4">
+
+    <div id="modal-confirm" class="modal-overlay">
+        <div class="bg-slate-900 border border-white/10 p-6 rounded-xl max-w-sm w-full text-center shadow-2xl">
+            <div class="text-red-500 text-4xl mb-3">⚠️</div>
+            <h3 class="text-lg font-bold mb-2">¿Confirmar eliminación?</h3>
+            <p class="text-slate-400 text-xs mb-6">Esta acción borrará al proveedor permanentemente de la base de datos de Thiago Logística.</p>
+            <div class="flex gap-3 justify-center">
+                <button onclick="cerrarModal()" class="bg-slate-800 px-4 py-2 rounded-lg text-[10px] font-bold uppercase hover:bg-slate-700">Cancelar</button>
+                <button id="btn-confirmar-delete" class="bg-red-600 px-4 py-2 rounded-lg text-[10px] font-bold uppercase hover:bg-red-500">Eliminar ahora</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-[1440px] mx-auto">
+        <div class="flex justify-between items-center mb-3 gap-3">
+            <div>
+                <h1 class="text-xl font-black text-blue-500 uppercase tracking-tighter">Thiago <span class="text-white">Logística</span></h1>
+                <p class="text-[10px] text-slate-400 font-bold tracking-widest uppercase">Gestión De proveedores</p>
+            </div>
+            <div class="flex gap-2 items-center">
+                <input id="buscador" placeholder="Buscar RUC, Razón o Email..." class="bg-slate-900 px-3 py-1.5 rounded-lg text-[10px] w-[280px]">
+                <button onclick="exportarPDF()" class="bg-red-600 px-4 py-1.5 rounded-lg text-[10px] font-black uppercase hover:bg-red-500 transition-all">Exportar PDF</button>
+            </div>
+        </div>
+
+        <div class="bg-slate-900/40 p-3 rounded-xl border border-white/5 mb-4">
+            <div class="grid grid-cols-12 gap-2 items-end">
+                <div class="col-span-1 flex flex-col gap-1">
+                    <span class="text-[8px] text-slate-500 font-bold ml-1 uppercase">Fecha</span>
+                    <input id="fecha" type="date" class="bg-slate-950 px-2 py-2 rounded text-[10px] w-full text-slate-300">
+                </div>
+                <div class="col-span-1 flex flex-col gap-1">
+                    <span class="text-[8px] text-slate-500 font-bold ml-1 uppercase">RUC</span>
+                    <input id="ruc" placeholder="10..." class="bg-slate-950 px-2 py-2 rounded text-[10px] w-full">
+                </div>
+                <div class="col-span-2 flex flex-col gap-1">
+                    <span class="text-[8px] text-slate-500 font-bold ml-1 uppercase">Razón Social</span>
+                    <input id="razon" placeholder="Nombre de la empresa" class="bg-slate-950 px-2 py-2 rounded text-[10px] w-full">
+                </div>
+                <div class="col-span-2 flex flex-col gap-1">
+                    <span class="text-[8px] text-slate-500 font-bold ml-1 uppercase">Email</span>
+                    <input id="correo" placeholder="correo@dominio.com" class="bg-slate-950 px-2 py-2 rounded text-[10px] w-full">
+                </div>
+                <div class="col-span-2 flex flex-col gap-1">
+                    <span class="text-[8px] text-slate-500 font-bold ml-1 uppercase">Teléfono</span>
+                    <input id="telefono" placeholder="999..." class="bg-slate-950 px-2 py-2 rounded text-[10px] w-full">
+                </div>
+                <div class="col-span-1 flex flex-col gap-1">
+                    <span class="text-[8px] text-slate-500 font-bold ml-1 uppercase">Frec.</span>
+                    <input id="frecuencia" placeholder="Mensual" class="bg-slate-950 px-2 py-2 rounded text-[10px] w-full text-center">
+                </div>
+                <div class="col-span-2 flex flex-col gap-1">
+                    <span class="text-[8px] text-slate-500 font-bold ml-1 uppercase">Estado</span>
+                    <select id="estado" class="bg-slate-950 px-2 py-2 rounded text-[10px] w-full text-blue-400 font-bold">
+                        <option value="ACTIVO">ACTIVO</option>
+                        <option value="INACTIVO">INACTIVO</option>
+                    </select>
+                </div>
+                <div class="col-span-1 flex justify-center">
+                    <input type="hidden" id="edit_id">
+                    <button onclick="guardarProveedor()" id="btn-save" class="bg-blue-600 hover:bg-blue-500 text-white w-[38px] h-[38px] rounded-lg font-black text-xl transition-all shadow-lg shadow-blue-900/30">+</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="header text-[9px] font-black tracking-widest rounded-t-lg">
+            <span class="w-[100px]">FECHA</span>
+            <span class="w-[110px]">RUC</span>
+            <span class="w-[200px]">RAZÓN SOCIAL</span>
+            <span class="w-[180px]">CORREO</span>
+            <span class="w-[120px]">TELÉFONO</span>
+            <span class="w-[90px]">FREC.</span>
+            <span class="w-[80px] text-right">ESTADO</span>
+            <span class="w-[80px] text-right">OPC</span>
+        </div>
+        <div id="contenedor" class="scroll border border-white/5 rounded-b-lg"></div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, addDoc, doc, deleteDoc, onSnapshot, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    const rol = localStorage.getItem("userRol");
+    const firebaseConfig = {
+        apiKey: "AIzaSyAOCOC5rI_XGjHoM8e867HeRrptWZ4zsto",
+        authDomain: "thiago-pos.firebaseapp.com",
+        projectId: "thiago-pos",
+        storageBucket: "thiago-pos.firebasestorage.app",
+        messagingSenderId: "860612357646",
+        appId: "1:860612357646:web:f9ce56b858d43554cc165f"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const ref = collection(db, "proveedores");
+    
+    let proveedores = [];
+    let idParaEliminar = null;
+    const cont = document.getElementById("contenedor");
+
+   
+    const cache = localStorage.getItem("proveedores_cache");
+    if (cache) {
+        proveedores = JSON.parse(cache);
+        render(proveedores);
+    }
+
+  
+    onSnapshot(ref, snap => {
+        proveedores = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    // Guardar en caché para la próxima vez
+        localStorage.setItem("proveedores_cache", JSON.stringify(proveedores));
+        render(proveedores);
+    });
+
+
+    function render(lista) {
+        const fragment = document.createDocumentFragment();
+        cont.innerHTML = "";// Limpiamos una sola vez
+
+        lista.forEach(p => {
+            const inactivo = p.estado === "INACTIVO";
+            const div = document.createElement("div");
+            div.className = `fila ${inactivo ? 'bloqueado-visual' : ''}`;
+            
+            div.innerHTML = `
+                <span class="w-[100px] text-slate-400">${p.fecha || '--/--/----'}</span>
+                <span class="w-[110px] font-mono">${p.ruc}</span>
+                <span class="w-[200px] font-bold truncate uppercase">${p.razon}</span>
+                <span class="w-[180px] truncate lowercase text-slate-400">${p.correo}</span>
+                <span class="w-[120px] text-emerald-500 font-semibold">${p.telefono || '-'}</span>
+                <span class="w-[90px] text-center">${p.frecuencia}</span>
+                <span class="w-[80px] text-right font-black ${inactivo ? "text-red-500" : "text-emerald-400"}">${p.estado}</span>
+                <div class="w-[80px] flex justify-end gap-1">
+                    <button onclick="window.prepararEdicion('${p.id}')" class="bg-blue-600/20 text-blue-400 w-6 h-6 flex items-center justify-center rounded hover:bg-blue-600 hover:text-white transition-all">✏️</button>
+                    ${!inactivo ? `
+                        <button onclick="window.abrirModalEliminar('${p.id}')" class="bg-red-600/20 text-red-400 w-6 h-6 flex items-center justify-center rounded hover:bg-red-600 hover:text-white transition-all">🗑️</button>
+                    ` : ''}
+                </div>`;
+            fragment.appendChild(div);
+        });
+        cont.appendChild(fragment);
+    }
+
+   
+    window.guardarProveedor = async () => {
+        if (rol === "VENDEDOR") return notify("No tienes permisos", "#ef4444");
+        
+        const id = document.getElementById("edit_id").value;
+        const r = document.getElementById("ruc").value;
+        const rs = document.getElementById("razon").value;
+        if (!r || !rs) return;
+
+        const data = {
+            fecha: document.getElementById("fecha").value.split("-").reverse().join("/") || "--/--/----",
+            ruc: r,
+            razon: rs,
+            correo: document.getElementById("correo").value,
+            telefono: document.getElementById("telefono").value,
+            frecuencia: document.getElementById("frecuencia").value,
+            estado: document.getElementById("estado").value
+        };
+
+        try {
+            if (id) {
+                await updateDoc(doc(db, "proveedores", id), data);
+                notify("Actualizado con éxito", "#10b981");
+            } else {
+                await addDoc(ref, data);
+                notify("Registrado con éxito", "#10b981");
+            }
+            cancelarEdicion();
+        } catch (e) { notify("Error al guardar", "#ef4444"); }
+    };
+
+    window.prepararEdicion = (id) => {
+        if (rol === "VENDEDOR") return notify("Solo lectura", "#f59e0b");
+        const p = proveedores.find(x => x.id === id);
+        if(!p) return;
+
+        document.getElementById("edit_id").value = p.id;
+        document.getElementById("ruc").value = p.ruc;
+        document.getElementById("razon").value = p.razon;
+        document.getElementById("correo").value = p.correo;
+        document.getElementById("telefono").value = p.telefono || "";
+        document.getElementById("frecuencia").value = p.frecuencia;
+        document.getElementById("estado").value = p.estado;
+        
+        const btn = document.getElementById("btn-save");
+        btn.textContent = "✓";
+        btn.classList.replace("bg-blue-600", "bg-emerald-600");
+    };
+
+    window.abrirModalEliminar = (id) => {
+        if (rol === "VENDEDOR") return notify("Sin permisos", "#ef4444");
+        idParaEliminar = id;
+        document.getElementById("modal-confirm").classList.add("show");
+    };
+
+    window.cerrarModal = () => {
+        idParaEliminar = null;
+        document.getElementById("modal-confirm").classList.remove("show");
+    };
+
+    document.getElementById("btn-confirmar-delete").onclick = async () => {
+        if (idParaEliminar) {
+            await deleteDoc(doc(db, "proveedores", idParaEliminar));
+            notify("Eliminado", "#ef4444");
+            cerrarModal();
+        }
+    };
+
+    const cancelarEdicion = () => {
+        document.getElementById("edit_id").value = "";
+        ["ruc", "razon", "correo", "telefono", "frecuencia"].forEach(id => document.getElementById(id).value = "");
+        const btn = document.getElementById("btn-save");
+        btn.textContent = "+";
+        btn.classList.replace("bg-emerald-600", "bg-blue-600");
+    };
+
+    const notify = (msg, color = "#3b82f6") => {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.style.borderLeftColor = color;
+        t.classList.add("show");
+        setTimeout(() => t.classList.remove("show"), 3000);
+    };
+
+    document.getElementById("buscador").addEventListener("input", e => {
+        const t = e.target.value.toLowerCase();
+    
+        render(proveedores.filter(p => p.razon.toLowerCase().includes(t) || p.ruc.includes(t)));
+    });
+
+     window.exportarPDF = () => {
+        if (rol === "VENDEDOR") {
+        return notify("No autorizado para exportar", "#ef4444");
+    }
+    const { jsPDF } = window.jspdf;
+    
+    const docPDF = new jsPDF('p', 'mm', 'a4');
+    const hoy = new Date().toLocaleDateString('es-PE');
+
+    docPDF.setFont("helvetica", "bold");
+    docPDF.setFontSize(18);
+    docPDF.setTextColor(30, 58, 138); 
+    docPDF.text("THIAGO LOGÍSTICA", 15, 20);
+
+    
+    docPDF.setFont("helvetica", "normal");
+    docPDF.setFontSize(10);
+    docPDF.setTextColor(100, 116, 139); 
+    docPDF.text("REPORTE DE PROVEEDORES", 15, 26);
+    
+    docPDF.setFontSize(9);
+    docPDF.text(`Fecha de emisión: ${hoy}`, 145, 26);
+
+    
+    docPDF.setDrawColor(226, 232, 240);
+    docPDF.line(15, 28, 195, 28);
+
+    const columns = [
+        { header: 'FECHA', dataKey: 'f' },
+        { header: 'RUC', dataKey: 'r' },
+        { header: 'RAZÓN SOCIAL', dataKey: 'rs' },
+        { header: 'TELÉFONO', dataKey: 't' },
+        { header: 'ESTADO', dataKey: 'e' }
+    ];
+
+    
+    const rows = proveedores.map(p => ({
+        f: p.fecha || '-',
+        r: p.ruc,
+        rs: p.razon.toUpperCase(),
+        t: p.telefono || '-',
+        e: p.estado
+    }));
+
+    docPDF.autoTable({
+        startY: 35,
+        columns: columns,
+        body: rows,
+        margin: { left: 15, right: 15 },
+        styles: { 
+            fontSize: 8, 
+            cellPadding: 3,
+            valign: 'middle'
+        },
+        headStyles: { 
+            fillColor: [248, 250, 252], // 
+            textColor: [30, 58, 138],    
+            fontStyle: 'bold',
+            lineWidth: 0.1,
+            lineColor: [226, 232, 240]
+        },
+        columnStyles: {
+            rs: { cellWidth: 60 }, 
+            r: { cellWidth: 30 },
+            e: { halign: 'center' }
+        },
+        didParseCell: function(data) {
+            
+            if (data.column.dataKey === 'e' && data.cell.section === 'body') {
+                const valor = data.cell.raw;
+                if (valor === 'ACTIVO') {
+                    data.cell.styles.textColor = [16, 185, 129]; 
+                } else {
+                    data.cell.styles.textColor = [239, 68, 68];  
+                }
+                data.cell.styles.fontStyle = 'bold';
+            }
+        }
+    });
+
+    
+    const totalPages = docPDF.internal.getNumberOfPages();
+    for (let i = 1; i <= totalPages; i++) {
+        docPDF.setPage(i);
+        docPDF.setFontSize(8);
+        docPDF.setTextColor(150);
+        docPDF.text(`Página ${i} de ${totalPages}`, 15, 285);
+    }
+
+    docPDF.save(`Reporte_Proveedores_${hoy.replace(/\//g, '-')}.pdf`);
+};
+</script>
+
+
+
+</body>
+</html>

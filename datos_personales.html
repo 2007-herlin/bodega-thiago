@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Thiago POS | Gestión</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #08090a; color: #d1d5db; margin: 0; }
+        
+        .side-nav { 
+            background: #0f1113; 
+            border-right: 1px solid #1f2226; 
+            height: 100vh; 
+            position: fixed; 
+            left: 0; 
+            top: 0; 
+            z-index: 50;
+        }
+
+        .nav-item { cursor: pointer; transition: 0.2s; border-radius: 6px; color: #6b7280; }
+        .nav-item:hover { background: rgba(255,255,255,0.05); color: #fff; }
+        .nav-active { color: #3b82f6 !important; background: rgba(59, 130, 246, 0.1) !important; }
+
+        .main-wrapper {
+            margin-left: 64px;
+            width: calc(100% - 64px);
+            height: 100vh;
+        }
+
+        @media (min-width: 768px) {
+            .main-wrapper {
+                margin-left: 208px; 
+                width: calc(100% - 208px);
+            }
+        }
+
+        .iframe-content {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: transparent;
+        }
+    </style>
+</head>
+<body class="flex overflow-hidden">
+
+    <nav class="side-nav w-16 md:w-52 flex flex-col p-3">
+        <div class="flex items-center gap-3 px-2 mb-8 mt-2">
+            <div class="w-7 h-7 bg-blue-600 rounded flex items-center justify-center">
+                <i class="fas fa-bolt text-white text-[10px]"></i>
+            </div>
+            <span class="hidden md:block font-bold text-xs text-white">Bodega - Thiago </span>
+        </div>
+
+        <div class="space-y-1 flex-grow">
+            <div onclick="navegar('trabajadores.html', this)" class="nav-item nav-active flex items-center gap-3 p-2 text-[11px]">
+                <i class="fas fa-users w-4 text-center"></i>
+                <span class="hidden md:block">Personal</span>
+            </div>
+            <div onclick="navegar('horario.html', this)" class="nav-item flex items-center gap-3 p-2 text-[11px]">
+                <i class="fas fa-calendar-alt w-4 text-center"></i>
+                <span class="hidden md:block">Horarios</span>
+            </div>
+            <div onclick="navegar('leyes.html', this)" class="nav-item flex items-center gap-3 p-2 text-[11px]">
+                <i class="fas fa-shield-alt w-4 text-center"></i>
+                <span class="hidden md:block">Políticas</span>
+            </div>
+            <div onclick="navegar('mi_informacion.html', this)" class="nav-item flex items-center gap-3 p-2 text-[11px]">
+                <i class="fas fa-user-circle w-4 text-center"></i>
+                <span class="hidden md:block">Datos Personales</span>
+            </div>
+        </div>
+
+        <button onclick="window.location.href='bodega_thiago.html'" class="flex items-center gap-3 p-2 text-gray-600 hover:text-red-400 mt-auto">
+            <i class="fas fa-sign-out-alt w-4 text-center"></i>
+            <span class="hidden md:block text-[11px]">Salir</span>
+        </button>
+    </nav>
+
+    <div class="main-wrapper">
+        <iframe id="visor-paginas" src="trabajadores.html" class="iframe-content"></iframe>
+    </div>
+
+    <script>
+        function navegar(url, elemento) {
+            const iframe = document.getElementById('visor-paginas');
+            iframe.src = url;
+
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('nav-active'));
+            elemento.classList.add('nav-active');
+        }
+    </script>
+</body>
+</html>

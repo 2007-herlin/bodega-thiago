@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Alertas de Stock | Thiago POS</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: #0b0e14;
+            color: #e2e8f0;
+            margin: 0; padding: 20px;
+            font-size: 12px;
+        }
+
+  
+        .header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 20px; border-bottom: 1px solid rgba(239, 68, 68, 0.2);
+            padding-bottom: 10px;
+        }
+
+        .header h2 { font-size: 16px; font-weight: 800; margin: 0; color: #f87171; }
+        .header i { margin-right: 8px; }
+
+        
+        .alerts-container {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 15px;
+        }
+
+        
+        .alert-card {
+            background: rgba(239, 68, 68, 0.05);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: 12px;
+            padding: 15px;
+            display: flex; align-items: center; gap: 15px;
+            transition: 0.3s;
+            position: relative; overflow: hidden;
+        }
+
+        .alert-card:hover {
+            background: rgba(239, 68, 68, 0.1);
+            transform: translateY(-2px);
+            border-color: #ef4444;
+        }
+
+       
+        .level-bar-bg {
+            width: 100%; height: 4px; background: rgba(255,255,255,0.05);
+            border-radius: 2px; margin-top: 8px;
+        }
+        .level-bar-fill {
+            height: 100%; border-radius: 2px;
+            background: linear-gradient(90deg, #ef4444, #f87171);
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.5);
+        }
+
+        .product-icon {
+            font-size: 20px; background: rgba(239, 68, 68, 0.15);
+            width: 45px; height: 45px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .product-info { flex: 1; }
+        .product-name { font-weight: 700; font-size: 13px; color: #fff; text-transform: uppercase; }
+        .product-stock { color: #f87171; font-weight: 800; font-size: 11px; margin-top: 2px; }
+        
+        .badge-priority {
+            position: absolute; top: 10px; right: 10px;
+            font-size: 8px; background: #ef4444; color: #fff;
+            padding: 2px 6px; border-radius: 4px; font-weight: 800;
+        }
+
+        .btn-order {
+            background: #1e293b; border: 1px solid #334155; color: #fff;
+            padding: 6px 12px; border-radius: 6px; font-size: 10px;
+            font-weight: 700; cursor: pointer; transition: 0.2s;
+            margin-top: 10px; width: 100%;
+        }
+
+        .btn-order:hover { background: #ef4444; border-color: #ef4444; }
+
+        .empty-state {
+            text-align: center; padding: 50px; color: #64748b;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h2><i class="fas fa-exclamation-triangle"></i> ALERTAS DE REABASTECIMIENTO</h2>
+        <span style="font-size: 10px; color: #64748b; font-weight: 800;">TOTAL CRÍTICOS: <span id="count">0</span></span>
+    </div>
+
+    <div class="alerts-container" id="alerts-list">
+        </div>
+
+<script type="module">
+    import { db, collection, onSnapshot, getDocs } from "./firebase-config.js";
+
+    const list = document.getElementById('alerts-list');
+    const countEl = document.getElementById('count');
+    let cacheProveedores = [];
+
+    
+    const localInv = localStorage.getItem('alertas_inv_cache');
+    const localProv = localStorage.getItem('proveedores_cache'); 
+
+    if (localProv) cacheProveedores = JSON.parse(localProv);
+    if (localInv) renderAlerts(JSON.parse(localInv));
+
+
+    function getIcon(categoria) {
+        const cat = categoria?.toUpperCase() || "";
+        if (cat.includes("BEBIDA") || cat.includes("GASEOSA")) return "fa-bottle-water";
+        if (cat.includes("ABARROTE") || cat.includes("ARROZ")) return "fa-box-open";
+        if (cat.includes("LIMPIEZA")) return "fa-soap";
+        return "fa-tag"; 
+    }
+
+
+    async function actualizarProveedores() {
+        try {
+            const snap = await getDocs(collection(db, "proveedores"));
+            cacheProveedores = snap.docs.map(d => d.data());
+            localStorage.setItem("proveedores_cache", JSON.stringify(cacheProveedores));
+        } catch (e) { console.error("Error prov:", e); }
+    }
+
+
+    function renderAlerts(data) {
+        const fragment = document.createDocumentFragment();
+        let contadorCriticos = 0;
+        const minIdeal = 15;
+
+
+        const criticos = data.filter(item => Number(item.stk) <= 5 && !item.isInactive);
+
+        criticos.forEach(item => {
+            contadorCriticos++;
+            const stock = Number(item.stk) || 0;
+            const percent = Math.min((stock / minIdeal) * 100, 100);
+            const esAgotado = stock <= 0;
+            const label = esAgotado ? "AGOTADO" : "CRÍTICO";
+            const colorLabel = esAgotado ? "#ff0000" : "#ef4444";
+
+         
+            const provData = cacheProveedores.find(p => 
+                p.razon?.trim().toUpperCase() === item.prov_nombre?.trim().toUpperCase()
+            );
+            const telefono = provData ? provData.telefono : "";
+
+            const div = document.createElement('div');
+            div.className = "alert-card";
+            if (esAgotado) div.style = "border-color: #ff0000; background: rgba(255,0,0,0.1);";
+            
+            div.innerHTML = `
+                <div class="badge-priority" style="background: ${colorLabel}">${label}</div>
+                <div class="product-icon">
+                    <i class="fas ${getIcon(item.cat)}"></i>
+                </div>
+                <div class="product-info">
+                    <div class="product-name">${item.nombre || 'SIN NOMBRE'}</div>
+                    <div class="product-stock uppercase">
+                        STOCK: <span style="font-size: 14px">${stock}</span> ${item.um || 'UND'}
+                    </div>
+                    <div class="level-bar-bg">
+                        <div class="level-bar-fill" style="width: ${percent}%; background: ${esAgotado ? '#ff0000' : ''}"></div>
+                    </div>
+                    <button class="btn-order" onclick="window.solicitar('${item.nombre}', '${item.prov_nombre || 'PROVEEDOR'}', '${telefono}')">
+                        <i class="fab fa-whatsapp"></i> PEDIR REABASTECIMIENTO
+                    </button>
+                </div>
+            `;
+            fragment.appendChild(div);
+        });
+
+        list.innerHTML = '';
+        if (contadorCriticos === 0) {
+            list.innerHTML = `
+                <div class="empty-state" style="grid-column: 1/-1;">
+                    <i class="fas fa-check-circle" style="font-size: 40px; color: #10b981; margin-bottom: 10px; display: block;"></i>
+                    <p style="font-weight: 800; color: #10b981;">LOGÍSTICA AL DÍA</p>
+                    No hay productos con stock crítico.
+                </div>`;
+        } else {
+            list.appendChild(fragment);
+        }
+        countEl.innerText = contadorCriticos;
+    }
+
+   
+    function inicializar() {
+        actualizarProveedores(); 
+        
+        onSnapshot(collection(db, "inventario"), (snap) => {
+            const data = snap.docs.map(d => d.data());
+            localStorage.setItem('alertas_inv_cache', JSON.stringify(data));
+            renderAlerts(data);
+        });
+    }
+
+    
+    window.solicitar = (prod, prov, tel) => {
+        if (!tel || tel === "" || tel === "-") {
+            alert(`⚠️ El proveedor "${prov}" no tiene teléfono registrado.`);
+            return;
+        }
+        const telLimpio = tel.replace(/\D/g, '');
+        const msj = encodeURIComponent(`Hola *${prov}*, somos de *Thiago Logística*.\nRequerimos pedido del producto: ${prod}.\n¿Tienen stock disponible?`);
+        window.open(`https://wa.me/51${telLimpio}?text=${msj}`, '_blank');
+    };
+
+    inicializar();
+</script>
+</body>
+</html>

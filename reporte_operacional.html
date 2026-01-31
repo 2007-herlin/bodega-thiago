@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Thiago OS | Dashboard Widget</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 180px; 
+            overflow: hidden; 
+            background: transparent;
+        }
+        
+        :root {
+            --bg: #0a0e17;
+            --panel: #111827;
+            --accent: #3b82f6;
+            --green: #10b981;
+            --orange: #f59e0b;
+            --red: #ef4444;
+            --text: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --border: #1f2937;
+        }
+        
+        
+        .widget-container {
+            width: 100%;
+            height: 180px;
+            padding: 10px; 
+            background: var(--bg);
+            position: relative;
+            overflow: hidden; 
+        }
+        
+       
+        .dashboard-frame {
+            width: 100%;
+            height: 100%;
+            background: var(--panel);
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            padding: 10px;
+            position: relative;
+            box-shadow: 
+                inset 0 1px 2px rgba(255, 255, 255, 0.05),
+                0 2px 4px rgba(0, 0, 0, 0.3);
+           
+            overflow: hidden;
+        }
+        
+        .dashboard-frame::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, 
+                transparent, 
+                rgba(59, 130, 246, 0.3), 
+                transparent);
+            z-index: 1;
+        }
+        
+      
+        .header {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            margin-bottom: 8px;
+            height: 20px;
+        }
+        
+        .status-indicator {
+            font-size: 0.55rem;
+            color: var(--text-secondary);
+            background: rgba(31, 41, 55, 0.6);
+            padding: 2px 6px;
+            border-radius: 3px;
+            border: 1px solid var(--border);
+        }
+        
+        
+        .content {
+            display: flex;
+            height: calc(100% - 28px);
+            gap: 10px;
+        }
+        
+     
+        .chart-section {
+            flex: 0 0 auto;
+            width: 120px; 
+            height: 120px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .chart-wrapper {
+            width: 110px;
+            height: 110px;
+            position: relative;
+        }
+        
+        .chart-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 2;
+        }
+        
+        .percentage {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--green);
+            line-height: 1;
+            margin-bottom: 2px;
+            text-shadow: 0 0 8px rgba(16, 185, 129, 0.4);
+        }
+        
+        .chart-label {
+            font-size: 0.55rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.3px;
+        }
+        
+       
+        .legend-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 2px 0;
+        }
+        
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 8px;
+            background: rgba(31, 41, 55, 0.4);
+            border-radius: 4px;
+            border-left: 3px solid transparent;
+            transition: all 0.2s ease;
+        }
+        
+        .metric-row:hover {
+            background: rgba(31, 41, 55, 0.6);
+            transform: translateX(2px);
+        }
+        
+        .metric-optimo {
+            border-left-color: var(--green);
+        }
+        
+        .metric-critico {
+            border-left-color: var(--orange);
+        }
+        
+        .metric-agotado {
+            border-left-color: var(--red);
+        }
+        
+        .metric-label {
+            font-size: 0.6rem;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+        }
+        
+        .metric-label::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 4px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+        
+        .metric-optimo .metric-label::before {
+            background: var(--green);
+            box-shadow: 0 0 4px var(--green);
+        }
+        
+        .metric-critico .metric-label::before {
+            background: var(--orange);
+            box-shadow: 0 0 4px var(--orange);
+        }
+        
+        .metric-agotado .metric-label::before {
+            background: var(--red);
+            box-shadow: 0 0 4px var(--red);
+        }
+        
+        .metric-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .metric-optimo .metric-value {
+            color: var(--green);
+        }
+        
+        .metric-critico .metric-value {
+            color: var(--orange);
+        }
+        
+        .metric-agotado .metric-value {
+            color: var(--red);
+        }
+        
+   
+        .total-container {
+            padding: 4px 8px;
+            background: rgba(59, 130, 246, 0.1);
+            border-radius: 4px;
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            text-align: center;
+            margin-top: 4px;
+        }
+        
+        .total-label {
+            font-size: 0.55rem;
+            color: var(--text-secondary);
+            margin-bottom: 2px;
+        }
+        
+        .total-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+        
+        
+        .glow-effect {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            background: radial-gradient(
+                circle,
+                rgba(16, 185, 129, 0.15) 0%,
+                transparent 70%
+            );
+            z-index: 1;
+            pointer-events: none;
+            animation: subtlePulse 4s ease-in-out infinite;
+        }
+        
+        @keyframes subtlePulse {
+            0%, 100% { opacity: 0.3; transform: translate(-50%, -50%) scale(1); }
+            50% { opacity: 0.6; transform: translate(-50%, -50%) scale(1.05); }
+        }
+        
+    
+        #graficoSalud {
+            width: 110px !important;
+            height: 110px !important;
+            z-index: 2;
+        }
+    </style>
+</head>
+<body>
+    <div class="widget-container">
+        <div class="dashboard-frame">
+        
+            <div class="header">
+                <div class="status-indicator">LIVE</div>
+            </div>
+            
+            
+            <div class="content">
+               
+                <div class="chart-section">
+                    <div class="glow-effect"></div>
+                    <div class="chart-wrapper">
+                        <canvas id="graficoSalud"></canvas>
+                        <div class="chart-center">
+                            <div id="porcentajeSalud" class="percentage">0%</div>
+                            <div class="chart-label">SALUD</div>
+                        </div>
+                    </div>
+                </div>
+                
+         
+                <div class="legend-section">
+                    <div class="metric-row metric-optimo">
+                        <div class="metric-label">Óptimo</div>
+                        <div id="res-optimo" class="metric-value">0</div>
+                    </div>
+                    
+                    <div class="metric-row metric-critico">
+                        <div class="metric-label">Crítico</div>
+                        <div id="res-critico" class="metric-value">0</div>
+                    </div>
+                    
+                    <div class="metric-row metric-agotado">
+                        <div class="metric-label">Agotado</div>
+                        <div id="res-agotado" class="metric-value">0</div>
+                    </div>
+                    
+                    <div class="total-container">
+                        <div class="total-label">Total SKU</div>
+                        <div id="res-total" class="total-value">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+     
+        import { db, collection, onSnapshot } from "./firebase-config.js";
+        
+        let chart = null;
+        
+       
+        function initChart() {
+            const ctx = document.getElementById('graficoSalud').getContext('2d');
+            
+            chart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    datasets: [{
+                        data: [0, 0, 0],
+                        backgroundColor: [
+                            '#10b981',
+                            '#f59e0b',
+                            '#ef4444'
+                        ],
+                        borderWidth: 0,
+                        cutout: '70%',
+                        borderRadius: 3,
+                        spacing: 1
+                    }]
+                },
+                options: {
+                    responsive: false,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#1f2937',
+                            titleColor: '#f3f4f6',
+                            bodyColor: '#f3f4f6',
+                            borderColor: '#374151',
+                            borderWidth: 1,
+                            cornerRadius: 4,
+                            titleFont: { size: 10 },
+                            bodyFont: { size: 10 },
+                            padding: 8
+                        }
+                    },
+                    animation: {
+                        animateRotate: true,
+                        animateScale: false,
+                        duration: 1000,
+                        easing: 'easeOutQuart'
+                    }
+                }
+            });
+        }
+        
+       
+        function updateValues(optimo, critico, agotado) {
+            const total = optimo + critico + agotado;
+            const salud = total > 0 ? Math.round((optimo / total) * 100) : 0;
+            
+     
+            const porcentajeElement = document.getElementById('porcentajeSalud');
+            animateValue(porcentajeElement, salud, 800, '%');
+            
+          
+            animateValue(document.getElementById('res-optimo'), optimo, 600);
+            animateValue(document.getElementById('res-critico'), critico, 600);
+            animateValue(document.getElementById('res-agotado'), agotado, 600);
+            animateValue(document.getElementById('res-total'), total, 800);
+            
+           
+            if (chart) {
+                chart.data.datasets[0].data = [optimo, critico, agotado];
+                chart.update();
+            }
+            
+          
+            const statusIndicator = document.querySelector('.status-indicator');
+            statusIndicator.style.color = '#10b981';
+            statusIndicator.style.transform = 'scale(1.05)';
+            
+            setTimeout(() => {
+                statusIndicator.style.color = '';
+                statusIndicator.style.transform = '';
+            }, 300);
+        }
+        
+        
+        function animateValue(element, target, duration, suffix = '') {
+            const current = parseInt(element.textContent) || 0;
+            if (current === target && suffix === '') return;
+            
+          
+            let currentNumber = current;
+            if (suffix === '%') {
+                currentNumber = parseInt(element.textContent.replace('%', '')) || 0;
+            }
+            
+            if (currentNumber === target && suffix === '%') return;
+            
+            const increment = target > currentNumber ? 1 : -1;
+            const steps = Math.abs(target - currentNumber);
+            const stepTime = Math.max(20, Math.floor(duration / steps));
+            
+            let currentValue = currentNumber;
+            const timer = setInterval(() => {
+                currentValue += increment;
+                element.textContent = currentValue + suffix;
+                
+                if (currentValue === target) {
+                    clearInterval(timer);
+                }
+            }, stepTime);
+        }
+        
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initChart();
+            
+       
+            onSnapshot(collection(db, "inventario"), (querySnapshot) => {
+                let optimo = 0, critico = 0, agotado = 0;
+                
+                querySnapshot.forEach((doc) => {
+                    const stock = parseFloat(doc.data().stk) || 0;
+                    if (stock <= 0) {
+                        agotado++;
+                    } else if (stock <= 5) {
+                        critico++;
+                    } else {
+                        optimo++;
+                    }
+                });
+                
+                updateValues(optimo, critico, agotado);
+            });
+            
+      
+            console.log("Conectando a Firebase...");
+        });
+        
+       
+        window.addEventListener('error', (e) => {
+            if (e.message.includes('firebase-config')) {
+                console.warn('Firebase no configurado, usando datos de prueba');
+                
+                
+                setInterval(() => {
+                    const optimo = Math.max(0, 25 + Math.floor(Math.random() * 6) - 3);
+                    const critico = Math.max(0, 8 + Math.floor(Math.random() * 4) - 2);
+                    const agotado = Math.max(0, 3 + Math.floor(Math.random() * 3) - 1);
+                    
+                    updateValues(optimo, critico, agotado);
+                }, 5000);
+            }
+        });
+    </script>
+</body>
+</html>

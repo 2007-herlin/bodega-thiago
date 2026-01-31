@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Logística Thiago | Control</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+
+<style>
+body{font-family:'Plus Jakarta Sans',sans-serif;background:#020617;color:#f8fafc;height:100vh;overflow:hidden}
+.table-header{display:flex;justify-content:space-between;padding:10px 16px;background:#064e3b;border-bottom:2px solid #10b981}
+.card-slim{background:#0f172a;border-bottom:1px solid rgba(255,255,255,.05);border-left:3px solid #10b981;padding:8px 16px;display:flex;align-items:center;justify-content:space-between}
+.scroll-area{height:calc(100vh - 180px);overflow-y:auto}
+.header-label{font-size:9px;font-weight:800;color:#10b981;text-transform:uppercase}
+.scroll-area::-webkit-scrollbar{width:6px}
+.scroll-area::-webkit-scrollbar-thumb{background:#064e3b;border-radius:10px}
+</style>
+</head>
+
+<body class="p-4">
+
+<div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
+
+<div id="modalEliminar" class="fixed inset-0 bg-black/70 hidden items-center justify-center z-50">
+<div class="bg-slate-900 border border-slate-700 rounded-lg p-6 w-[320px]">
+<h2 class="text-sm font-black uppercase text-red-500 mb-2">Confirmar eliminación</h2>
+<p class="text-xs text-slate-400 mb-4">Esta acción eliminará todos los registros definitivamente.</p>
+<div class="flex justify-end gap-3">
+<button id="cancelarEliminar" class="px-4 py-2 text-xs font-bold bg-slate-800 rounded">Cancelar</button>
+<button id="confirmarEliminar" class="px-4 py-2 text-xs font-black bg-red-600 rounded">Eliminar</button>
+</div>
+</div>
+</div>
+
+<div class="max-w-6xl mx-auto h-full flex flex-col">
+
+<div class="flex justify-between items-center mb-4">
+<div>
+<h1 class="text-2xl font-black uppercase tracking-tighter">
+salidas  <span class="text-emerald-500">Thiago</span>
+</h1>
+<p class="text-[10px] text-slate-500 font-bold uppercase">Vista:salida de productos de los  Últimos 15 días</p>
+</div>
+
+<div class="flex gap-3">
+<input id="buscador" placeholder="BUSCAR PRODUCTO..." class="bg-slate-900 border border-slate-800 px-4 py-2 rounded text-xs font-bold outline-none focus:border-emerald-500 w-64 uppercase text-white">
+
+<button id="btnExportar" class="bg-red-600 hover:bg-red-500 text-white text-[10px] font-black px-4 py-2 rounded uppercase flex items-center gap-2">
+<i class="fas fa-file-pdf"></i> Exportar PDF
+</button>
+
+<button id="btnEliminarTodo" class="bg-emerald-700 hover:bg-emerald-600 text-white text-[10px] font-black px-4 py-2 rounded uppercase flex items-center gap-2">
+<i class="fas fa-trash"></i> Eliminar 
+</button>
+</div>
+</div>
+
+<div class="table-header">
+<div class="flex gap-4 items-center">
+<span class="header-label w-20 text-center">Fecha</span>
+<span class="header-label w-24">Código</span>
+<span class="header-label w-64">Descripción</span>
+</div>
+<div class="flex gap-6 items-center">
+<span class="header-label w-20 text-right">Ticket</span>
+<span class="header-label w-12 text-right">Cant.</span>
+<span class="header-label w-20 text-right">Total (S/)</span>
+</div>
+</div>
+
+<div id="contenedorSalidas" class="scroll-area flex flex-col"></div>
+
+<div class="mt-auto py-4 border-t border-slate-900 flex justify-between items-center text-[10px] font-bold text-slate-500 uppercase">
+<span id="contadorRegistros">-- REGISTROS</span>
+<span class="text-emerald-500/50">Sincronizado</span>
+</div>
+
+</div>
+
+<script type="module">
+import { db, collection, onSnapshot, getDocs, deleteDoc, doc } from "./firebase-config.js";
+
+const rol = localStorage.getItem("userRol") || "ADMIN";
+
+const cont = document.getElementById("contenedorSalidas");
+const contador = document.getElementById("contadorRegistros");
+const modal = document.getElementById("modalEliminar");
+
+let cache = [];
+
+
+
+function toast(msg, type="ok"){
+  const t = document.createElement("div");
+  t.className = `px-4 py-2 rounded shadow text-xs font-black uppercase ${
+    type==="ok" ? "bg-emerald-700" : "bg-red-700"
+  }`;
+  t.innerText = msg;
+  document.getElementById("toast-container").appendChild(t);
+  setTimeout(()=>t.remove(),3000);
+}
+
+
+
+function render(data){
+  if(!data.length){
+    cont.innerHTML =
+      '<div class="p-10 text-center text-slate-500 font-bold uppercase text-[10px]">No hay registros</div>';
+    contador.innerText = "0 REGISTROS";
+    return;
+  }
+
+  cont.innerHTML = data.map(d => `
+    <div class="card-slim">
+      <div class="flex items-center gap-4">
+        <span class="text-[10px] font-bold text-slate-500 w-20 text-center">
+          ${d.fecha?.substring(0,10) || "--"}
+        </span>
+        <span class="text-[10px] font-mono text-emerald-500/70 w-24">
+          ${d.codigo || "--"}
+        </span>
+        <span class="text-xs font-black w-64 truncate uppercase">
+          ${d.nombre || "--"}
+        </span>
+      </div>
+      <div class="flex items-center gap-6">
+        <span class="text-[10px] w-20 text-right">${d.ticket || "--"}</span>
+        <span class="text-xs w-12 text-right">${d.cantidad || 0}</span>
+        <span class="text-xs font-black text-emerald-400 w-20 text-right">
+          S/ ${Number(d.total || 0).toFixed(2)}
+        </span>
+      </div>
+    </div>
+  `).join("");
+
+  contador.innerText = `${data.length} REGISTROS`;
+}
+
+
+
+function cargarDesdeCache(){
+  const raw = localStorage.getItem("salidas_cache");
+  if(!raw) return;
+  cache = JSON.parse(raw);
+  render(cache);
+}
+
+cargarDesdeCache();
+
+
+
+const limite = new Date();
+limite.setDate(limite.getDate() - 15);
+
+
+getDocs(collection(db,"salidas")).catch(()=>{});
+
+onSnapshot(collection(db,"salidas"), snap => {
+  const data = [];
+
+  snap.forEach(d => {
+    const item = d.data();
+    const f = new Date(item.fecha);
+    if (isNaN(f) || f >= limite) {
+      data.push({ ...item, id: d.id });
+    }
+  });
+
+  data.sort((a,b)=>new Date(b.fecha)-new Date(a.fecha));
+
+  cache = data;
+  localStorage.setItem("salidas_cache", JSON.stringify(data));
+  render(data);
+});
+
+
+
+document.getElementById("buscador").addEventListener("input", e => {
+  const t = e.target.value.toUpperCase();
+  document.querySelectorAll(".card-slim").forEach(c => {
+    c.style.display = c.innerText.toUpperCase().includes(t) ? "flex" : "none";
+  });
+});
+
+
+
+document.getElementById("btnExportar").onclick = () => {
+  if (rol === "VENDEDOR") return toast("Acceso solo lectura","error");
+  if (!cache.length) return toast("No hay datos","error");
+
+  const { jsPDF } = window.jspdf;
+  const pdf = new jsPDF("p","mm","a4");
+
+  pdf.text("REPORTE DE SALIDAS DE PRODUCTOS",14,14);
+  pdf.autoTable({
+    startY:20,
+    head:[["FECHA","CODIGO","PRODUCTO","TICKET","CANT","TOTAL"]],
+    body: cache.map(d => [
+      d.fecha?.substring(0,10),
+      d.codigo || "",
+      d.nombre,
+      d.ticket,
+      d.cantidad,
+      `S/ ${Number(d.total).toFixed(2)}`
+    ])
+  });
+
+  pdf.save("reporte.pdf");
+};
+
+
+
+document.getElementById("btnEliminarTodo").onclick = () => {
+  if (rol === "VENDEDOR") return toast("No tienes permisos","error");
+  modal.classList.remove("hidden");
+};
+
+document.getElementById("cancelarEliminar").onclick =
+  () => modal.classList.add("hidden");
+
+document.getElementById("confirmarEliminar").onclick = async () => {
+  if (rol === "VENDEDOR") return toast("Acción no permitida","error");
+
+  modal.classList.add("hidden");
+  const snap = await getDocs(collection(db,"salidas"));
+  await Promise.all(snap.docs.map(d =>
+    deleteDoc(doc(db,"salidas",d.id))
+  ));
+
+  localStorage.removeItem("salidas_cache");
+  toast("Registros eliminados","ok");
+};
+
+
+
+if (rol === "VENDEDOR") {
+  ["btnExportar","btnEliminarTodo"].forEach(id => {
+    const b = document.getElementById(id);
+    b.style.pointerEvents = "none";
+    b.style.opacity = "0.4";
+    b.style.cursor = "not-allowed";
+  });
+}
+</script>
+
+
+</body>
+</html>

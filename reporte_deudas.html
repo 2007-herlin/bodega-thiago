@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Top 10 Deudores</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            background: transparent; /* Para que use el fondo del panel principal */
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* Evita scroll */
+        }
+    </style>
+</head>
+
+<body class="h-screen flex items-center justify-center p-2">
+
+<div class="w-full h-full flex flex-col">
+    <div class="mb-2">
+        <h2 class="text-[10px] font-black uppercase tracking-widest text-red-400">
+            Top 10 Deudores
+        </h2>
+        <p class="text-[8px] font-bold uppercase text-slate-500">
+            Clientes con mayor deuda acumulada
+        </p>
+    </div>
+
+    <div class="flex-1 relative min-h-0">
+        <canvas id="graficoDeudores"></canvas>
+    </div>
+</div>
+
+<script type="module">
+    import { db, collection, onSnapshot } from "./firebase-config.js";
+
+    const ctx = document.getElementById('graficoDeudores');
+    let chart;
+
+    const colores = [
+        '#ef4444', '#f97316', '#f59e0b', '#eab308',
+        '#84cc16', '#22c55e', '#10b981', '#14b8a6',
+        '#06b6d4', '#3b82f6'
+    ];
+
+    function renderGrafico(labels, data) {
+        if (chart) chart.destroy();
+
+        chart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels,
+                datasets: [{
+                    data,
+                    backgroundColor: data.map((_, i) => colores[i % colores.length]),
+                    borderRadius: 5,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#0f172a',
+                        padding: 8,
+                        titleFont: { size: 10 },
+                        bodyFont: { size: 10 },
+                        displayColors: false,
+                        callbacks: {
+                            label: ctx => ` Deuda: S/ ${ctx.raw.toFixed(2)}`
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: {
+                            color: '#64748b',
+                            font: { size: 8, weight: 'bold' },
+                            maxRotation: 45,
+                            minRotation: 45
+                        },
+                        grid: { display: false }
+                    },
+                    y: {
+                        ticks: {
+                            color: '#64748b',
+                            font: { size: 9 }
+                        },
+                        grid: { color: 'rgba(255,255,255,0.05)' }
+                    }
+                }
+            }
+        });
+    }
+
+    onSnapshot(collection(db, "clientes"), snapshot => {
+        const clientes = [];
+        snapshot.forEach(doc => {
+            const d = doc.data();
+            const deuda = parseFloat(d.deuda || 0);
+            if (deuda > 0) {
+                clientes.push({
+                    nombre: (d.nombre || 'SIN NOMBRE').toUpperCase().split(' ')[0], // Solo primer nombre para ahorrar espacio
+                    deuda
+                });
+            }
+        });
+
+        clientes.sort((a, b) => b.deuda - a.deuda);
+        const top10 = clientes.slice(0, 10);
+
+        renderGrafico(
+            top10.map(c => c.nombre),
+            top10.map(c => c.deuda)
+        );
+    });
+</script>
+
+</body>
+</html>

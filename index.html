@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Thiago POS | Login Pro</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+  body {
+    background: #080808;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+    font-family: 'Inter', 'Segoe UI', sans-serif;
+  }
+
+  .border-wrap {
+    position: relative;
+    width: 320px;
+    padding: 2px;
+    background: #111;
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .border-wrap::before {
+    content: '';
+    position: absolute;
+    width: 160%;
+    height: 160%;
+    background: conic-gradient(transparent, #00a2ff, #00ff88, transparent 70%);
+    animation: rotate 3s linear infinite;
+  }
+
+  @keyframes rotate {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .container {
+    position: relative;
+    width: 100%;
+    min-height: 440px;
+    background: #000;
+    border-radius: 18px;
+    padding: 30px;
+    box-sizing: border-box;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  h2 {
+    color: #fff;
+    text-align: center;
+    margin-bottom: 5px;
+    font-weight: 800;
+    letter-spacing: -1px;
+  }
+
+  p.subtitle {
+    text-align: center;
+    font-size: .65rem;
+    color: #3b82f6;
+    margin-bottom: 25px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  #mensajeError {
+    color: #ff4d4d;
+    font-size: .7rem;
+    text-align: center;
+    min-height: 1.2rem;
+    margin-bottom: 10px;
+  }
+
+  .grupo-input { margin-bottom: 18px; }
+
+  label {
+    font-size: .65rem;
+    color: #555;
+    display: block;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    font-weight: bold;
+  }
+
+  input {
+    width: 100%;
+    padding: 12px;
+    background: #0f0f0f;
+    border: 1px solid #222;
+    border-radius: 8px;
+    color: white;
+    box-sizing: border-box;
+    outline: none;
+    transition: 0.3s;
+    font-size: 0.9rem;
+  }
+
+  input:focus {
+    border-color: #3b82f6;
+    background: #151515;
+    box-shadow: 0 0 10px rgba(59, 130, 246, 0.1);
+  }
+
+  .password-container { position: relative; }
+
+  .toggle-password {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    color: #444;
+  }
+
+  button {
+    width: 100%;
+    padding: 14px;
+    background: #3b82f6;
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-weight: bold;
+    text-transform: uppercase;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: 0.3s;
+  }
+
+  button:hover {
+    background: #2563eb;
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.4);
+  }
+
+  .forgot-link {
+    text-align: center;
+    margin-top: 20px;
+  }
+
+  .forgot-link a {
+    color: #444;
+    text-decoration: none;
+    font-size: 0.6rem;
+    font-weight: 600;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="border-wrap">
+  <form class="container" autocomplete="off" onsubmit="return false;">
+    <h2>Bodega Thiago</h2>
+    <p class="subtitle">Acceso de Personal</p>
+
+    <div id="mensajeError"></div>
+
+    <div class="grupo-input">
+      <label>Nombre Completo</label>
+      <input type="text" id="f_nom_x" name="field_771" autocomplete="one-time-code" placeholder="Ej: Juan Perez">
+    </div>
+
+    <div class="grupo-input">
+      <label>DNI / Documento</label>
+      <div class="password-container">
+        <input type="password" id="f_dni_x" name="field_772" autocomplete="new-password" placeholder="********">
+        <i class="fa-solid fa-eye toggle-password" id="toggleDni"></i>
+      </div>
+    </div>
+
+    <button id="btnValidar">Ingresar al Sistema</button>
+
+    <div class="forgot-link">
+      <a href="#">Seguridad del Sistema Activada</a>
+    </div>
+  </form>
+</div>
+
+<script type="module">
+import { db } from "./firebase-config.js";
+import { collection, getDocs, query, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+const btn = document.getElementById("btnValidar");
+const errorDiv = document.getElementById("mensajeError");
+
+async function detectarSistemaLimpio() {
+    try {
+        const q = query(collection(db, "personal"), limit(1));
+        const snap = await getDocs(q);
+        if (snap.empty) {
+            btn.textContent = "CONFIGURAR ADMINISTRADOR";
+            btn.style.background = "#00ff88";
+            btn.onclick = () => { window.location.href = "trabajadores.html"; };
+            return true;
+        }
+    } catch (e) { console.log("Iniciando..."); }
+    return false;
+}
+
+const esNuevo = await detectarSistemaLimpio();
+
+if (!esNuevo) {
+    btn.addEventListener("click", async () => {
+        
+        const userInput = document.getElementById("f_nom_x").value.trim().toLowerCase();
+        const dniInput = document.getElementById("f_dni_x").value.trim();
+        
+        errorDiv.textContent = "";
+
+        if (!userInput || !dniInput) {
+            errorDiv.textContent = "⚠️ Complete todos los campos";
+            return;
+        }
+
+        try {
+            const snap = await getDocs(collection(db, "personal"));
+            let encontrado = false;
+
+            snap.forEach(docu => {
+                const data = docu.data();
+                
+               
+                const nombreDB = (data.nombre || "").trim().toLowerCase();
+                const dniDB = String(data.dni).trim();
+
+                if (nombreDB === userInput && dniDB === dniInput) {
+                    encontrado = true;
+                    localStorage.setItem("userName", data.nombre);
+                    localStorage.setItem("userRol", data.cargo || data.rol || "Personal");
+                    window.location.replace("bodega_thiago.html");
+                }
+            });
+
+            if (!encontrado) {
+                errorDiv.textContent = "❌ Datos incorrectos";
+            }
+        } catch (err) {
+            console.error(err);
+            errorDiv.textContent = "⚠️ Error de conexión";
+        }
+    });
+}
+
+
+document.getElementById("toggleDni").onclick = () => {
+    const input = document.getElementById("f_dni_x");
+    input.type = input.type === "password" ? "text" : "password";
+};
+
+
+window.onload = function () {
+    window.history.pushState(null, "", window.location.href);
+    window.onpopstate = function () {
+        window.history.pushState(null, "", window.location.href);
+    };
+};
+</script>
+
+</body>
+</html>

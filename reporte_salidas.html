@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Salidas | Últimos 7 Días</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;800&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            background: transparent; /* Transparente para Thiago OS */
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* Elimina scroll */
+        }
+    </style>
+</head>
+
+<body class="h-screen flex items-center justify-center p-2">
+
+<div class="w-full h-full flex flex-col">
+    <div class="mb-2">
+        <h2 class="text-[10px] font-black uppercase tracking-widest text-emerald-400">
+            Flujo de Salidas
+        </h2>
+        <p class="text-[8px] font-bold uppercase text-slate-500">
+            Cantidad total de productos por día
+        </p>
+    </div>
+
+    <div class="flex-1 relative min-h-0">
+        <canvas id="graficoSalidas"></canvas>
+    </div>
+</div>
+
+<script type="module">
+    import { db, collection, onSnapshot } from "./firebase-config.js";
+
+    const ctx = document.getElementById('graficoSalidas');
+    const labels = [];
+    const cantidades = [];
+    const totales = [];
+
+    
+    function generarDias() {
+        const dias = [];
+        const mapaIndices = {};
+        const hoy = new Date();
+        hoy.setHours(0,0,0,0);
+        
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date(hoy);
+            d.setDate(hoy.getDate() - i);
+            const fechaKey = d.toISOString().split('T')[0]; 
+            dias.push(d);
+            mapaIndices[fechaKey] = 6 - i; 
+        }
+        return { dias, mapaIndices };
+    }
+
+    const { dias, mapaIndices } = generarDias();
+
+    dias.forEach(d => {
+        labels.push(d.toLocaleDateString('es-PE', { weekday: 'short' })
+            .replace(/^\w/, c => c.toUpperCase()));
+        cantidades.push(0);
+        totales.push(0);
+    });
+
+    // --- 2. CONFIGURACIÓN DEL GRÁFICO ---
+    const gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 200);
+    gradient.addColorStop(0, 'rgba(16,185,129,0.35)');
+    gradient.addColorStop(1, 'rgba(16,185,129,0.0)');
+
+    const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [{
+                data: cantidades,
+                borderColor: '#10b981',
+                backgroundColor: gradient,
+                borderWidth: 2,
+                tension: 0.4,
+                pointRadius: 4,
+                pointBackgroundColor: '#10b981',
+                fill: true
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: { duration: 400 },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    backgroundColor: '#0f172a',
+                    padding: 8,
+                    displayColors: false,
+                    callbacks: {
+                        label: (ctx) => [
+                            ` Cant: ${cantidades[ctx.dataIndex]}`,
+                            ` Total: S/ ${totales[ctx.dataIndex].toFixed(2)}`
+                        ]
+                    }
+                }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 9 } } },
+                y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { size: 9 } } }
+            }
+        }
+    });
+
+    
+    const cache = localStorage.getItem('salidas_7d_cache');
+    if (cache) {
+        const data = JSON.parse(cache);
+        updateArrays(data.cantidades, data.totales);
+    }
+
+
+    onSnapshot(collection(db, "salidas"), (snapshot) => {
+        const tempCant = new Array(7).fill(0);
+        const tempTot = new Array(7).fill(0);
+
+        snapshot.forEach(doc => {
+            const d = doc.data();
+            if (!d.fecha) return;
+            
+        
+            const fechaKey = d.fecha.split('T')[0]; 
+            const idx = mapaIndices[fechaKey];
+            
+            if (idx !== undefined) {
+                tempCant[idx] += Number(d.cantidad || 0);
+                tempTot[idx] += Number(d.total || 0);
+            }
+        });
+
+  
+        localStorage.setItem('salidas_7d_cache', JSON.stringify({ cantidades: tempCant, totales: tempTot }));
+        updateArrays(tempCant, tempTot);
+    });
+
+    function updateArrays(newCant, newTot) {
+        for(let i=0; i<7; i++) {
+            cantidades[i] = newCant[i];
+            totales[i] = newTot[i];
+        }
+        chart.update('none'); 
+    }
+</script>
+
+</body>
+</html>

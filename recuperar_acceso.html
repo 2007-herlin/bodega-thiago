@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recuperar Acceso - Bodega Thiago</title>
+    <style>
+        :root {
+            --color1: #e9e9e9; 
+            --color2: #0000ff; 
+            --color3: #8abe8a;
+            --naranja-alerta: #20a9e9; 
+        }
+        body {
+            background: #111; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .container {
+            position: relative;
+            width: 350px; 
+            padding: 35px 20px;
+            background: #000; 
+            border-radius: 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden; 
+            z-index: 1;
+            box-shadow: 0px 0px 50px 10px rgba(32, 169, 233, 0.15);
+        }
+
+        .btn-regresar-top {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            text-decoration: none;
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 5px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            z-index: 5;
+            transition: 0.3s;
+        }
+
+        .btn-regresar-top:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .container::before {
+            content: "";
+            position: absolute;
+            width: 200%; height: 200%;
+            background: conic-gradient(var(--color1), var(--color2), var(--color3), var(--color1));
+            animation: girar 4s linear infinite;
+            z-index: -2;
+        }
+
+        .container::after {
+            content: "";
+            position: absolute;
+            inset: 4px; 
+            background: #111; 
+            border-radius: 15px;
+            z-index: -1;
+        }
+
+        @keyframes girar { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        .formulario { width: 95%; color: white; z-index: 2; text-align: center; }
+
+        h2 { font-size: 1.5rem; margin: 0; color: #fff; }
+        .subtitle { font-size: 0.8rem; opacity: 0.7; margin: 10px 0 20px 0; line-height: 1.4; }
+
+        .grupo-input {
+            margin-bottom: 15px;
+            text-align: left;
+        }
+
+        .grupo-input label {
+            display: block;
+            font-size: 0.7rem;
+            margin-bottom: 5px;
+            opacity: 0.8;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #333;
+            background: #222;
+            color: white;
+            box-sizing: border-box;
+            font-size: 0.9rem;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--naranja-alerta);
+        }
+
+        .btn-recuperar {
+            width: 100%;
+            padding: 11px;
+            background-color: var(--naranja-alerta);
+            color: #fff; 
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 0.95rem;
+            cursor: pointer;
+            margin-top: 5px;
+            transition: 0.3s;
+        }
+
+        .btn-recuperar:hover:not(:disabled) {
+            filter: brightness(1.2);
+            box-shadow: 0 0 15px var(--naranja-alerta);
+        }
+
+        .btn-recuperar:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+        }
+
+        .pasos {
+            margin-top: 20px;
+            font-size: 0.7rem;
+            text-align: left;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 3px solid var(--naranja-alerta);
+        }
+
+        #mensajeEstado {
+            font-size: 0.75rem;
+            margin-bottom: 10px;
+            min-height: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+  <a href="login_principal.html" class="btn-regresar-top">← Volver</a>
+
+  <div class="formulario">
+    <h2>¿Problemas al entrar?</h2>
+    <p class="subtitle">Ingresa tu correo registrado y te enviaremos tus datos.</p>
+
+    <div id="mensajeEstado"></div>
+
+    <div class="grupo-input">
+      <label>Correo Electrónico Registrado</label>
+      <input type="email" id="correoRecup" placeholder="ejemplo@correo.com">
+    </div>
+
+    <button class="btn-recuperar" id="btnEnviar">Enviar datos de acceso</button>
+
+    <div class="pasos">
+      <strong style="color: var(--naranja-alerta);">¿Qué sigue?</strong>
+      <ol style="margin: 5px 0; padding-left: 15px; opacity: 0.8; line-height: 1.5;">
+        <li>Busca el correo de "Bodega Thiago".</li>
+        <li>Copia tu Usuario y DNI.</li>
+        <li>Regresa al inicio e ingresa.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+
+<script>
+    document.getElementById('btnEnviar').addEventListener('click', async () => {
+        const correo = document.getElementById('correoRecup').value;
+        const msgEstado = document.getElementById('mensajeEstado');
+        const btn = document.getElementById('btnEnviar');
+
+        if (!correo) {
+            msgEstado.style.color = "#ff4d4d";
+            msgEstado.textContent = "Por favor, escribe tu correo.";
+            return;
+        }
+
+        
+        btn.disabled = true;
+        btn.textContent = "Procesando...";
+        msgEstado.style.color = "#20a9e9";
+        msgEstado.textContent = "Buscando datos...";
+
+        try {
+            const respuesta = await fetch('http://127.0.0.1:5000/enviar_credenciales', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ correo: correo })
+            });
+
+            const resultado = await respuesta.json();
+
+            if (respuesta.ok) {
+                msgEstado.style.color = "#28a745"; 
+                msgEstado.textContent = "✅ ¡Datos enviados! Revisa tu Gmail.";
+               
+                setTimeout(() => {
+                    window.location.href = "login_principal.html";
+                }, 3000);
+            } else {
+                msgEstado.style.color = "#ff4d4d";
+                msgEstado.textContent = "❌ " + resultado.mensaje;
+                btn.disabled = false;
+                btn.textContent = "Enviar datos de acceso";
+            }
+
+        } catch (error) {
+            msgEstado.style.color = "#ff4d4d";
+            msgEstado.textContent = "Error: El servidor no responde.";
+            btn.disabled = false;
+            btn.textContent = "Enviar datos de acceso";
+        }
+    });
+</script>
+
+</body>
+</html>

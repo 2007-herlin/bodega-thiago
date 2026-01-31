@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>Bodega Thiago - Sistema Real Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body, html {
+            margin: 0; padding: 0;
+            height: 100vh; width: 100vw;
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; 
+            overflow: hidden;
+        }
+
+        .sidebar {
+            background-color: #0f172a;
+            width: 270px; height: 100vh;
+            padding: 25px;
+            position: fixed; left: 0; top: 0;
+            display: flex; flex-direction: column;
+            box-sizing: border-box;
+            border-right: 1px solid rgba(255,255,255,0.05);
+            z-index: 1000;
+        }
+
+        .sidebar h1 { font-size: 22px; color: #fff; margin: 0; text-align: center; font-weight: 800; }
+        .sidebar p { font-size: 11px; color: #3b82f6; text-align: center; margin-bottom: 30px; font-weight: bold; }
+
+        .menu-nav { flex-grow: 1; display: flex; flex-direction: column; gap: 12px; }
+
+        .btn-nav {
+            width: 100%; background-color: #1e293b; 
+            border: 1px solid #334155; padding: 14px 18px; 
+            border-radius: 12px; cursor: pointer; 
+            display: flex; align-items: center; gap: 12px;
+            font-size: 14px; font-weight: 600; color: #cbd5e1;
+            transition: all 0.3s ease;
+        }
+
+        .btn-nav:hover {
+            background-color: #3b82f6; border-color: #60a5fa;
+            color: white; transform: translateX(8px);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+        }
+
+        .main-wrapper {
+            margin-left: 270px;
+            width: calc(100% - 270px);
+            height: 100vh;
+            display: flex; flex-direction: column;
+        }
+
+        .header-dashboard {
+            height: 90px;
+            background: linear-gradient(90deg, #1e293b 0%, #0f172a 100%);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 40px;
+            border-bottom: 2px solid #3b82f6; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            box-sizing: border-box;
+        }
+
+        .header-title { font-size: 14px; color: #94a3b8; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+        .header-title span { color: #fff; font-size: 18px; display: block; margin-top: 4px; }
+
+        .user-card {
+            display: flex; align-items: center; gap: 15px;
+            background: rgba(255, 255, 255, 0.05); 
+            padding: 10px 20px; border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .user-info { text-align: right; }
+        .user-name { display: block; font-size: 15px; font-weight: 700; color: #fff; text-transform: uppercase; }
+        .user-label { font-size: 10px; color: #10b981; font-weight: 800; text-transform: uppercase; }
+
+        .user-avatar-placeholder {
+            width: 48px; height: 48px; border-radius: 12px;
+            border: 2px solid #3b82f6;
+            display: flex; align-items: center; justify-content: center;
+            background-color: #1e293b;
+            color: white; font-weight: 800; font-size: 20px;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.3);
+        }
+
+        .content-area { flex-grow: 1; padding: 20px; background-color: #0f172a; }
+        .iframe-main {
+            width: 100%; height: 100%;
+            border: none; border-radius: 20px;
+            background: white; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+
+        .btn-logout { margin-top: auto; border: 1px solid #334155; color: #94a3b8; background: transparent; }
+        .btn-logout:hover { background: #ef4444; color: white; border-color: #ef4444; }
+    </style>
+</head>
+<body onload="vincularPerfil()">
+
+    <aside class="sidebar">
+        <h1>Bodega Thiago</h1>
+        <p>Tu bodega de confianza</p>
+        
+        <nav class="menu-nav">
+            <button class="btn-nav" onclick="cargarPagina('graficos.html', 'RESUMEN GENERAL')">📊 Dashboard</button>
+            <button class="btn-nav" onclick="cargarPagina('entradas.html', 'REGISTRO DE ENTRADAS')">📥 Entradas</button>
+            <button class="btn-nav" onclick="cargarPagina('inventario.html', 'CONTROL DE STOCK')">📦 Inventario</button>
+            <button class="btn-nav" onclick="cargarPagina('clientes.html', 'LISTA DE CLIENTES')">👥 Clientes</button>
+            <button class="btn-nav" onclick="cargarPagina('ventas.html', 'PUNTO DE VENTA')">📤 Salidas</button>
+            <button class="btn-nav" onclick="cargarPagina('proveedor.html', 'PROVEEDORES')">📜 Proveedores</button>
+            <button class="btn-nav" onclick="cargarPagina('vencimiento.html', 'PRODUCTOS POR VENCER')">⚠️ Vencimientos</button>
+        </nav>
+
+        <button class="btn-nav btn-logout" onclick="cerrarSesion()">🚪 Cerrar Sesión</button>
+    </aside>
+
+    <div class="main-wrapper">
+        <header class="header-dashboard">
+            <div class="header-title">
+                MÓDULO ACTUAL 
+                <span id="nombreModulo">DASHBOARD</span>
+            </div>
+
+            <div class="user-card">
+                <div class="user-info">
+                    <span class="user-name" id="workerName">---</span>
+                    <span class="user-label" id="workerRole">● ---</span>
+                </div>
+                <div id="workerAvatar" class="user-avatar-placeholder">?</div>
+            </div>
+        </header>
+
+        <div class="content-area">
+            <iframe src="graficos.html" id="contenedorPrincipal" class="iframe-main"></iframe>
+        </div>
+    </div>
+
+    <script>
+        function cargarPagina(url, nombre) {
+            document.getElementById('contenedorPrincipal').src = url;
+            document.getElementById('nombreModulo').innerText = nombre;
+        }
+
+        function vincularPerfil() {
+            const nombre = localStorage.getItem('userName');
+            const cargo = localStorage.getItem('userRol');
+
+           
+            if (!nombre) {
+                location.replace('index.html');
+                return;
+            }
+                
+            document.getElementById('workerName').innerText = nombre;
+            document.getElementById('workerRole').innerText = "● " + (cargo || "TRABAJADOR");
+            const inicial = nombre.trim().charAt(0).toUpperCase();
+            document.getElementById('workerAvatar').innerText = inicial;
+        }
+
+        
+        function cerrarSesion() {
+            localStorage.clear();
+            sessionStorage.clear();
+            location.replace('index.html');
+        }
+
+        
+window.onpageshow = function(event) {
+    if (event.persisted) {
+        window.location.reload();
+    }
+};
+
+
+(function() {
+    window.history.pushState(null, "", window.location.href);
+    window.onpopstate = function() {
+        
+        window.location.replace('index.html');
+    };
+})();
+    </script>
+</body>
+</html>

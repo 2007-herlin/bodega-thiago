@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thiago OS | Dashboard Personal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+        :root { --bg: #05070a; --card: #0f172a; --accent: #3b82f6; --border: rgba(59, 130, 246, 0.2); }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg); color: #e2e8f0; min-height: 100vh; }
+        .glass-card { background: var(--card); border: 1px solid var(--border); box-shadow: 0 15px 35px rgba(0,0,0,0.5); }
+        .nav-btn.active { background: rgba(59, 130, 246, 0.1); border-color: var(--accent); color: var(--accent); }
+        .content-section { display: none; }
+        .content-section.active { display: block; }
+        
+        /* Notificaciones Reales */
+        #toast-container { position: fixed; top: 20px; right: 20px; z-index: 10000; }
+        .toast { background: #161e2e; border-left: 4px solid #3b82f6; color: white; padding: 12px 20px; border-radius: 8px; margin-bottom: 8px; font-size: 13px; box-shadow: 0 10px 15px rgba(0,0,0,0.5); animation: slideIn 0.3s ease forwards; }
+        .toast.error { border-left-color: #ef4444; }
+        .toast.success { border-left-color: #10b981; }
+        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div id="toast-container"></div>
+
+    <div class="max-w-4xl mx-auto">
+        <header class="flex flex-col md:flex-row justify-between items-center mb-10 gap-4">
+            <div>
+                <h1 class="text-2xl font-800 tracking-tighter text-white">BODEGA <span class="text-blue-500">THIAGO</span></h1>
+                <p class="text-[10px] text-gray-500 uppercase tracking-widest font-bold">Terminal de Gestión De Datos</p>
+            </div>
+            <div id="reloj" class="text-blue-400 font-mono text-sm bg-blue-500/10 px-4 py-2 rounded-full border border-blue-500/20">00:00:00</div>
+        </header>
+
+        <div class="grid grid-cols-3 gap-3 mb-8">
+            <button onclick="showSection('registro')" id="btn-registro" class="nav-btn active glass-card p-4 rounded-xl flex flex-col items-center gap-2">
+                <i class="fas fa-clock text-xl"></i>
+                <span class="text-[10px] font-bold uppercase">Asistencia</span>
+            </button>
+            <button onclick="showSection('perfil')" id="btn-perfil" class="nav-btn glass-card p-4 rounded-xl flex flex-col items-center gap-2">
+                <i class="fas fa-user-tie text-xl"></i>
+                <span class="text-[10px] font-bold uppercase">Mi Perfil</span>
+            </button>
+            <button onclick="showSection('politicas')" id="btn-politicas" class="nav-btn glass-card p-4 rounded-xl flex flex-col items-center gap-2">
+                <i class="fas fa-shield-halved text-xl"></i>
+                <span class="text-[10px] font-bold uppercase">Políticas</span>
+            </button>
+        </div>
+
+        <main class="glass-card rounded-2xl p-6 md:p-10 relative overflow-hidden min-h-[400px]">
+            <section id="registro" class="content-section active">
+                <div class="mb-6">
+                    <h2 class="text-xl font-bold text-white">Registro de Jornada</h2>
+                    <p class="text-sm text-gray-400">Ingrese su DNI para marcar entrada o salida.</p>
+                </div>
+                <div class="space-y-4">
+                    <input type="text" id="dni_asistencia" placeholder="DNI" class="bg-[#161e2e] border border-[#2d3748] w-full p-3 rounded-lg text-white outline-none focus:border-blue-500">
+                    <div class="grid grid-cols-2 gap-4">
+                        <button id="btn-entrada" onclick="registrar('ENTRADA')" class="bg-green-600 p-4 rounded-lg font-bold text-xs uppercase hover:bg-green-500 transition-all">Marcar Entrada</button>
+                        <button id="btn-salida" onclick="registrar('SALIDA')" class="bg-red-600 p-4 rounded-lg font-bold text-xs uppercase hover:bg-red-500 transition-all">Marcar Salida</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="perfil" class="content-section">
+                <div id="perfil-contenido">
+                    <div class="max-w-sm mx-auto text-center space-y-6 py-10">
+                        <div class="bg-blue-500/10 w-16 h-16 rounded-full flex items-center justify-center mx-auto border border-blue-500/30">
+                            <i class="fas fa-lock text-blue-500 text-2xl"></i>
+                        </div>
+                        <h2 class="text-xl font-bold text-white">Acceso al Expediente</h2>
+                        <input type="text" id="dni_perfil" placeholder="Número de DNI" class="bg-[#161e2e] border border-[#2d3748] w-full p-4 rounded-xl text-center text-lg font-bold text-white outline-none">
+                        <button onclick="verificarYEntrar()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-xl">CONSULTAR FICHA</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="politicas" class="content-section" style="padding: 0; height: 80vh;">
+                <iframe src="leyes.html" id="visor-leyes" style="width: 100%; height: 100%; border: none; border-radius: 12px;"></iframe>
+            </section>
+        </main>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, query, where, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOCOC5rI_XGjHoM8e867HeRrptWZ4zsto",
+            authDomain: "thiago-pos.firebaseapp.com",
+            projectId: "thiago-pos",
+            storageBucket: "thiago-pos.firebasestorage.app",
+            messagingSenderId: "860612357646",
+            appId: "1:860612357646:web:f9ce56b858d43554cc165f"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let intentos = 0;
+
+
+        function notify(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type === 'error' ? 'error' : 'success'}`;
+            toast.innerHTML = `<i class="fas ${type === 'error' ? 'fa-circle-xmark' : 'fa-circle-check'} mr-2"></i> ${msg}`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 4000);
+        }
+
+        window.showSection = (id) => {
+            document.querySelectorAll('.content-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.getElementById('btn-' + id).classList.add('active');
+        };
+
+        setInterval(() => { document.getElementById('reloj').innerText = new Date().toLocaleTimeString(); }, 1000);
+
+
+        window.registrar = async (tipo) => {
+            const dni = document.getElementById('dni_asistencia').value.trim();
+            if(!dni) return notify("Ingrese DNI", "error");
+
+            if(intentos >= 2) {
+                notify("SISTEMA BLOQUEADO: 2 intentos agotados", "error");
+                document.getElementById('btn-entrada').disabled = true;
+                document.getElementById('btn-salida').disabled = true;
+                document.getElementById('btn-entrada').classList.add('opacity-50');
+                document.getElementById('btn-salida').classList.add('opacity-50');
+                return;
+            }
+
+            try {
+                const q = query(collection(db, "personal"), where("dni", "==", dni));
+                const snap = await getDocs(q);
+                if(snap.empty) return notify("DNI no registrado", "error");
+                
+                const user = snap.docs[0].data();
+                await addDoc(collection(db, "asistencia"), {
+                    dni, nombre: user.nombre, tipo, fecha: serverTimestamp()
+                });
+
+                intentos++;
+                notify(`¡${tipo} exitosa! (${intentos}/2)`, "success");
+                document.getElementById('dni_asistencia').value = "";
+            } catch (e) { notify("Error de conexión", "error"); }
+        };
+
+
+        window.verificarYEntrar = async () => {
+            const dni = document.getElementById('dni_perfil').value;
+            const container = document.getElementById('perfil-contenido');
+            if(!dni) return notify("Ingrese DNI", "error");
+
+            try {
+                const q = query(collection(db, "fichas_personal"), where("dni", "==", dni));
+                const snap = await getDocs(q);
+                if(snap.empty) return notify("No se encontró el expediente", "error");
+
+                const d = snap.docs[0].data();
+                const fId = snap.docs[0].id;
+
+                container.innerHTML = `
+                    <div class="hoja-a4" id="f-${fId}" style="width: 100%; background: #0f1113; padding: 15mm; border: 1px solid #1f2226; border-radius: 8px; text-align: left; font-size: 12px; color: #fff;">
+                        <div class="header" style="display: flex; justify-content: space-between; border-bottom: 1px solid #1f2226; padding-bottom: 15px; margin-bottom: 25px;">
+                            <div>
+                                <h1 style="font-size: 20px; font-weight: bold; color: #3b82f6;">BODEGA THIAGO S.A.</h1>
+                                <p style="color: #4b5563; font-size: 10px; margin-top: 4px;">DECLARACIÓN JURADA DE PERSONAL</p>
+                            </div>
+                            <div class="folio-info" style="text-align: right; background: #131518; padding: 8px 12px; border-radius: 6px; border: 1px solid #1f2226;">
+                                <span class="label" style="font-size: 9px; color: #4b5563; font-weight: 600;">N° REGISTRO</span>
+                                <div style="font-size: 16px; color: #3b82f6; font-weight: bold;">${d.folio || '---'}</div>
+                            </div>
+                        </div>
+
+                        <div class="seccion">
+                            <div class="seccion-titulo" style="font-size: 10px; font-weight: 600; color: #3b82f6; text-transform: uppercase; border-bottom: 1px solid #1f2226; margin-bottom: 12px; padding-bottom: 5px;">1. Datos de Identidad</div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <div style="grid-column: span 2;"><b>Apellidos y Nombres:</b> ${d.nombre || ''}</div>
+                                <div><b>DNI:</b> ${d.dni || ''}</div>
+                                <div><b>Estado Civil:</b> ${d.civil || ''}</div>
+                                <div><b>Celular:</b> ${d.cel || ''}</div>
+                                <div><b>Nacimiento:</b> ${d.nac || ''}</div>
+                                <div style="grid-column: span 2;"><b>Dirección:</b> ${d.dir || ''}</div>
+                            </div>
+                        </div>
+
+                        <div class="seccion" style="margin-top: 20px;">
+                            <div class="seccion-titulo" style="font-size: 10px; font-weight: 600; color: #3b82f6; text-transform: uppercase; border-bottom: 1px solid #1f2226; margin-bottom: 12px; padding-bottom: 5px;">2. Información Laboral</div>
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <div style="color: #3b82f6;"><b>Cargo:</b> ${d.cargo || ''}</div>
+                                <div style="color: #10b981;"><b>Sueldo:</b> ${d.sueldo || ''}</div>
+                            </div>
+                        </div>
+
+                        <div class="seccion" style="margin-top: 20px;">
+                            <div class="seccion-titulo" style="font-size: 10px; font-weight: 600; color: #3b82f6; text-transform: uppercase; border-bottom: 1px solid #1f2226; margin-bottom: 12px; padding-bottom: 5px;">3. Contacto de Emergencia</div>
+                            <p><b>Nombre:</b> ${d.emergencia_nom || ''}</p>
+                            <p><b>Parentesco/Tel:</b> ${d.emergencia_cel || ''}</p>
+                        </div>
+
+                        <div class="footer-hoja" style="margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                            <div style="border: 1px solid #2a2e35; padding: 12px; height: 80px; border-radius: 6px; display: flex; align-items: flex-end; justify-content: center;">
+                                <div style="border-top: 1px solid #374151; width: 80%; text-align: center; font-size: 9px;">Firma del Trabajador</div>
+                            </div>
+                            <div style="border: 1px solid #2a2e35; padding: 12px; height: 80px; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+                                <div style="width: 25px; height: 35px; border: 1px solid #374151;"></div>
+                                <div style="font-size: 8px; margin-top: 4px;">HUELLA</div>
+                            </div>
+                        </div>
+                        <button onclick="location.reload()" class="w-full bg-gray-800 p-2 mt-6 rounded text-xs uppercase font-bold">Cerrar Ficha</button>
+                    </div>
+                `;
+            } catch (e) { notify("Error al cargar", "error"); }
+        };
+    </script>
+</body>
+</html>

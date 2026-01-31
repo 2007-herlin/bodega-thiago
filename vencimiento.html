@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thiago OS | Monitor de Vencimientos Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;800&family=Syncopate:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #020617; --panel: #0f172a; --danger: #ef4444; --warning: #f59e0b; --info: #38bdf8; }
+        
+
+        body { 
+            background-color: var(--bg); 
+            color: #f8fafc; 
+            font-family: 'JetBrains Mono', monospace; 
+            margin: 0; 
+            display: flex; 
+            flex-direction: column;
+            overflow-y: scroll;
+        }
+        
+        body::-webkit-scrollbar { display: none; }
+        body { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .industrial-title { font-family: 'Syncopate', sans-serif; text-transform: uppercase; }
+     
+        .main-container { padding: 20px; min-height: 100vh; }
+
+        
+        .table-scroll-container {
+            max-height: 70vh; 
+            overflow-y: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .table-scroll-container::-webkit-scrollbar { display: none; }
+
+        table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        thead th { 
+            position: sticky; 
+            top: 0; 
+            background: #1e40af; 
+            color: white; 
+            font-size: 10px; 
+            padding: 15px 10px; 
+            z-index: 30; 
+            border-bottom: 2px solid #2563eb;
+            text-transform: uppercase;
+        }
+
+        tbody td { 
+            padding: 10px; 
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05); 
+            font-size: 9px !important; 
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .vencido { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+        .dias10 { background: rgba(245, 158, 11, 0.1); color: #fffffd; }
+        .dias15 { background: rgba(56, 189, 248, 0.1); color: #7dd3fc; }
+
+        .btn-filter { font-size: 9px; padding: 6px 12px; border: 1px solid #1e3a8a; border-radius: 4px; text-transform: uppercase; font-weight: bold; transition: all 0.2s; }
+        .btn-active { background: #2563eb !important; border-color: #38bdf8; }
+        
+     
+        .btn-refresh { background: #1e293b; border: 1px solid #334155; color: #94a3b8; }
+        .btn-refresh:hover { background: #334155; color: white; }
+
+        #frame-devoluciones {
+            width: 100%;
+            height: 250px; 
+            border: none;
+            background: transparent;
+        }
+
+        .alert-card {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(30, 58, 138, 0.6);
+            border-radius: 4px;
+            padding: 12px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <header class="mb-6 flex flex-col md:flex-row justify-between items-center gap-4 border-b border-blue-900/50 pb-4">
+            <div>
+                <h1 class="industrial-title text-xl font-black text-blue-500 italic">Control <span class="text-white">Temporal</span></h1>
+                <p class="text-[9px] tracking-widest text-slate-500 uppercase">Filtros de proximidad y bajas de stock</p>
+            </div>
+            
+            <div class="flex flex-wrap gap-2 justify-center items-center">
+                <button onclick="location.reload()" class="btn-filter btn-refresh">
+                    <i class="fa-solid fa-rotate-right mr-1"></i> REFRESCAR
+                </button>
+                <div class="w-[1px] h-4 bg-slate-700 mx-1"></div> <button onclick="filtrarV('TODOS', this)" class="btn-filter btn-active">Todos</button>
+                <button onclick="filtrarV('VENCIDO', this)" class="btn-filter border-red-900 text-red-500">Vencidos</button>
+                <button onclick="filtrarV('10', this)" class="btn-filter border-orange-900 text-orange-500">10 Días</button>
+                <button onclick="filtrarV('15', this)" class="btn-filter border-sky-900 text-sky-400">15 Días</button>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            
+            <div class="lg:col-span-1 space-y-4">
+                <div class="bg-slate-900 border border-slate-800 rounded-lg overflow-hidden">
+                    <iframe src="devoluciones.html" id="frame-devoluciones"></iframe>
+                </div>
+                
+                <div class="alert-card">
+                    <p class="text-[8px] text-blue-400 font-bold uppercase mb-3 tracking-widest">Resumen de Alertas</p>
+                    <div class="grid grid-cols-2 gap-4 text-center">
+                        <div class="p-2 border border-red-900/30 bg-black/20 rounded">
+                            <span id="c_venc" class="block text-xl font-bold text-red-500">0</span>
+                            <span class="text-[7px] uppercase text-slate-500">Vencidos</span>
+                        </div>
+                        <div class="p-2 border border-orange-900/30 bg-black/20 rounded">
+                            <span id="c_prox" class="block text-xl font-bold text-orange-400">0</span>
+                            <span class="text-[7px] uppercase text-slate-500">En Alerta</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-3">
+                <div class="bg-slate-900/50 border border-blue-900/30 rounded-lg overflow-hidden">
+                    <div class="table-scroll-container">
+                        <table id="vencTable">
+                            <thead>
+                                <tr>
+                                    <th class="text-left">DETALLE PRODUCTO</th>
+                                    <th>PROVEEDOR</th>
+                                    <th>CANTIDAD</th>
+                                    <th>VENCIMIENTO</th>
+                                    <th>OBSERVACION</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vencBody" class="text-center">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+   <script type="module">
+    import { db, collection, onSnapshot } from "./firebase-config.js";
+
+    const body = document.getElementById('vencBody');
+    const cVenc = document.getElementById('c_venc');
+    const cProx = document.getElementById('c_prox');
+
+
+    const cachedData = localStorage.getItem('venc_cache');
+    if (cachedData) {
+        console.log("Cargando desde caché...");
+        renderTable(JSON.parse(cachedData));
+    }
+
+    
+    onSnapshot(collection(db, "inventario"), (snap) => {
+        const data = snap.docs.map(d => d.data());
+        
+       
+        localStorage.setItem('venc_cache', JSON.stringify(data));
+        
+    
+        console.log("Datos actualizados desde Firebase");
+        renderTable(data);
+    }, (error) => {
+        console.error("Error de Firebase:", error);
+        alert("Error de conexión. Verifica si el campo 'stk' es número en la DB.");
+    });
+
+    function renderTable(data) {
+        const hoy = new Date();
+        hoy.setHours(0,0,0,0);
+        
+        const fragment = document.createDocumentFragment();
+        let countV = 0, countA = 0;
+
+      
+        const activos = data
+            .filter(item => (Number(item.stk) > 0) && !item.isInactive && item.venc && item.venc !== '--')
+            .sort((a, b) => new Date(a.venc) - new Date(b.venc));
+
+        activos.forEach(item => {
+            const fVenc = new Date(item.venc + "T00:00:00");
+            const diff = Math.round((fVenc - hoy) / (1000 * 60 * 60 * 24));
+            
+            let clase = "", status = "", tag = "";
+
+            if (diff <= 0) { 
+                clase = "vencido"; status = "VENCIDO"; tag = "VENCIDO"; countV++; 
+            } else if (diff <= 10) { 
+                clase = "dias10"; status = `ALERTA(-${diff}D)`; tag = "10"; countA++; 
+            } else if (diff <= 15) { 
+                clase = "dias15"; status = `AVISO(-${diff}D)`; tag = "15"; countA++; 
+            } else { return; } 
+
+            const tr = document.createElement('tr');
+            tr.className = clase;
+            tr.dataset.filter = tag;
+            tr.innerHTML = `
+                <td class="text-left pl-4 font-bold">${item.nombre}<br><span class="opacity-40 text-[7px] font-normal">${item.sku || ''}</span></td>
+                <td>${item.prov_nombre || 'GENERAL'}</td>
+                <td class="font-bold text-xs">${item.stk}</td>
+                <td class="font-bold text-blue-400">${item.venc}</td>
+                <td class="font-black tracking-tighter italic">${status}</td>
+            `;
+            fragment.appendChild(tr);
+        });
+
+        body.innerHTML = '';
+        body.appendChild(fragment);
+        cVenc.innerText = countV;
+        cProx.innerText = countA;
+    }
+
+    
+    window.filtrarV = (tipo, btn) => {
+        document.querySelectorAll('.btn-filter').forEach(b => b.classList.remove('btn-active'));
+        btn.classList.add('btn-active');
+        const rows = body.querySelectorAll('tr');
+        rows.forEach(r => {
+            r.style.display = (tipo === 'TODOS' || r.dataset.filter === tipo) ? '' : 'none';
+        });
+    };
+</script>
+</body>
+</html>

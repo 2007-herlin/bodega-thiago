@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thiago OS | Centro de Comando</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg: #05070a;
+            --panel: rgba(13, 17, 23, 0.85);
+            --accent: #3b82f6;
+            --border: rgba(59, 130, 246, 0.25);
+        }
+
+        body {
+            background: radial-gradient(circle at 50% 50%, #0a1930 0%, #05070a 100%);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            color: #e2e8f0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+        .glass {
+            background: var(--panel);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+        }
+
+        .scanline {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: rgba(59,130,246,.12);
+            animation: scan 4s linear infinite;
+            pointer-events: none;
+            top: 0;
+        }
+
+        @keyframes scan {
+            from { top: 0; }
+            to { top: 100%; }
+        }
+
+        .btn-control {
+            background: rgba(15,23,42,.7);
+            border: 1px solid var(--border);
+            padding: 12px 14px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: .25s;
+            cursor: pointer;
+        }
+
+        .btn-control:hover {
+            background: var(--accent);
+            box-shadow: 0 0 15px rgba(59,130,246,.4);
+            transform: translateX(4px);
+        }
+
+        .btn-mini {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .btn-mini span {
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #cbd5e1;
+        }
+
+        .btn-mini:hover {
+            border-color: var(--accent);
+            background: rgba(59, 130, 246, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .btn-mini:active { transform: translateY(0); }
+
+        .bloqueado {
+    opacity: 0.35;
+    filter: grayscale(100%);
+    pointer-events: none;
+    cursor: not-allowed;
+}
+
+    </style>
+</head>
+
+<body class="p-6">
+
+<div class="flex justify-between items-center mb-6">
+    <div>
+        <h1 class="text-2xl font-black uppercase tracking-tight">
+            BODEGA <span class="text-blue-500">tHIAGO </span>
+        </h1>
+        <p class="text-[10px] text-blue-400 font-bold tracking-widest">
+            CENTRO DE COMANDO Y REPORTES
+        </p>
+    </div>
+
+    <div class="flex gap-4">
+        <div class="glass px-5 py-2 text-center border-t-2 border-emerald-500">
+            <p class="text-[8px] text-slate-400 font-bold uppercase">Valorización</p>
+            <p id="dash-valorizacion" class="text-lg font-black text-emerald-400">S/ 0.00</p>
+        </div>
+        <div class="glass px-5 py-2 text-center border-t-2 border-red-500">
+            <p class="text-[8px] text-slate-400 font-bold uppercase">Crítico</p>
+            <p id="dash-critico" class="text-lg font-black text-red-500">0</p>
+        </div>
+        <div class="glass px-5 py-2 text-center border-t-2 border-orange-500">
+            <p class="text-[8px] text-slate-400 font-bold uppercase">Stock Total</p>
+            <p id="dash-total-stk" class="text-lg font-black text-orange-400">0</p>
+        </div>
+    </div>
+</div>
+
+<div class="grid grid-cols-12 gap-6 pb-6">
+
+    <div class="col-span-8 flex flex-col gap-5">
+
+        <div class="glass p-5 relative min-h-[250px]">
+            <div class="scanline"></div>
+            <h2 class="text-[10px] font-black uppercase text-blue-400 mb-4">
+                Resumen Operativo
+            </h2>
+
+            <div id="resumen-content" class="w-full h-[180px]">
+                <iframe 
+                    src="reporte_operacional.html"
+                    class="w-full h-full rounded-lg border border-blue-500/20"
+                    frameborder="0">
+                </iframe>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-3">
+            <button class="btn-mini" onclick="cargarReporte('reporte_salidas.html')">
+                <i class="fas fa-minus-circle text-red-400 text-xs"></i>
+                <span>Salidas</span>
+            </button>
+            <button class="btn-mini" onclick="cargarReporte('reporte_entrada.html')">
+                <i class="fas fa-plus-circle text-emerald-400 text-xs"></i>
+                <span>Ingresos</span>
+            </button>
+            <button class="btn-mini" onclick="cargarReporte('reporte_deudas.html')">
+                <i class="fas fa-clock text-orange-400 text-xs"></i>
+                <span>Deudas</span>
+            </button>
+            <button class="btn-mini" onclick="cargarReporte('reporte_devoluciones.html')">
+                <i class="fas fa-undo text-purple-400 text-xs"></i>
+                <span>Devoluciones</span>
+            </button>
+        </div>
+
+        <div class="glass p-5 relative min-h-[350px] flex items-center justify-center">
+            <div class="scanline"></div>
+            <div id="contenedor-reportes-dinamicos" class="w-full h-full">
+                <iframe 
+                    id="visor-inferior"
+                    src="reporte_salidas.html" 
+                    class="w-full h-[310px] rounded-lg border border-blue-500/10"
+                    frameborder="0">
+                </iframe>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-span-4 flex flex-col gap-5">
+        <div class="glass p-6 h-full flex flex-col justify-between">
+            <div>
+                <h2 class="text-lg font-black text-blue-400 mb-6 uppercase italic">
+                    Matriz Control
+                </h2>
+
+                <div class="flex flex-col gap-2">
+                    <a href="nueva_venta.html" class="btn-control">
+                        <i class="fas fa-shopping-cart"></i> Nueva Venta
+                        <i class="fas fa-chevron-right text-[8px]"></i>
+                    </a>
+
+                    <a href="datos.html" class="btn-control">
+                        <i class="fas fa-user-circle"></i> Mi Perfil
+                        <i class="fas fa-chevron-right text-[8px]"></i>
+                    </a>
+<a href="alerta.html" class="btn-control grid grid-cols-3 items-center text-center">
+    <div class="text-left">
+        <i class="fas fa-bell text-orange-400"></i>
+    </div>
+    
+    <div class="font-bold capitalize tracking-normal">
+      Bajo Stock
+    </div>
+
+    <div class="text-right">
+        <i class="fas fa-chevron-right text-[8px] opacity-40"></i>
+    </div>
+</a>
+                  
+
+                    <a href="reporte_ganancias.html" class="btn-control" id="btn-reportes">
+                        <i class="fas fa-file-invoice"></i> Reportes
+                        <i class="fas fa-chevron-right text-[8px]"></i>
+                    </a>
+  <button onclick="abrirDatosPrivados()" class="btn-control" id="btn-privados">
+    <i class="fas fa-user-shield text-blue-400"></i> 
+    <span>Datos Privados</span>
+    <i class="fas fa-chevron-right text-[8px]"></i>
+</button>
+
+                    <div class="mt-4 glass p-4 border-l-4 border-orange-500/50">
+                     <div class="flex justify-between items-center mb-3">
+                      <h3 class="text-[10px] font-black text-orange-400 uppercase tracking-widest">
+                       <i class="fas fa-bell animate-bounce mr-1"></i> Panel de Alertas
+                     </h3>
+                     <span id="total-alerts" class="text-[9px] bg-orange-500 text-white px-1.5 py-0.5 rounded-full font-bold">0</span>
+                     </div>
+    
+                     <div id="alerts-container" class="space-y-2 max-h-[180px] overflow-y-auto pr-1">
+                       <p class="text-[9px] text-slate-500 italic text-center py-4">Escaneando sistema...</p>
+                              </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-10 space-y-4">
+                <div class="p-3 rounded-lg bg-blue-500/5 border border-blue-500/10">
+                    <p class="text-[8px] font-bold text-blue-500 uppercase">
+                        System Status
+                    </p>
+                    <div class="flex items-center gap-2 mt-1">
+                        <div class="w-1.5 h-1.5 bg-emerald-500 rounded-full animate-pulse"></div>
+                        <span class="text-[10px] font-bold text-emerald-500 uppercase">
+                            Online
+                        </span>
+                    </div>
+                </div>
+                <div class="text-[9px] text-slate-600 font-bold flex justify-between">
+                    <span>UPTIME: 445D</span>
+                    <span>V 4.7.3</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    import { db, collection, onSnapshot } from "./firebase-config.js";
+
+  
+    const dashVal = document.getElementById('dash-valorizacion');
+    const dashCrit = document.getElementById('dash-critico');
+    const dashTotal = document.getElementById('dash-total-stk');
+    const container = document.getElementById('alerts-container');
+    const badge = document.getElementById('total-alerts');
+
+  
+    const cacheDashboard = localStorage.getItem('dash_stats_cache');
+    if (cacheDashboard) {
+        renderDashboard(JSON.parse(cacheDashboard));
+    }
+
+ 
+    onSnapshot(collection(db, "inventario"), (snap) => {
+        const data = snap.docs.map(doc => doc.data());
+        
+      
+        localStorage.setItem('dash_stats_cache', JSON.stringify(data));
+        
+    
+        renderDashboard(data);
+    });
+
+    
+    function renderDashboard(data) {
+        let val = 0, stk = 0, critCount = 0;
+        let alertsHTML = "";
+
+        data.forEach(p => {
+            const s = parseFloat(p.stk) || 0;
+            const c = parseFloat(p.costo) || 0;
+            const nombreProd = p.producto || p.nombre || p.descripcion || "PRODUCTO";
+
+           
+            val += s * c;
+            stk += s;
+
+          
+            if (s <= 5) {
+                critCount++;
+                alertsHTML += `
+                    <div class="flex items-center gap-3 p-2 rounded bg-red-500/10 border border-red-500/20 mb-2">
+                        <i class="fas fa-box-open text-red-500 text-[10px]"></i>
+                        <div class="flex-1">
+                            <p class="text-[10px] font-bold text-slate-200 leading-tight uppercase">${nombreProd}</p>
+                            <p class="text-[8px] text-red-400 uppercase font-black">Stock Crítico: ${s} uni</p>
+                        </div>
+                    </div>`;
+            }
+        });
+
+       
+        dashVal.innerText = `S/ ${val.toLocaleString('en-US',{minimumFractionDigits:2})}`;
+        dashCrit.innerText = critCount;
+        dashTotal.innerText = stk;
+        badge.innerText = critCount;
+
+      
+        if (critCount > 0) {
+            container.innerHTML = alertsHTML;
+        } else {
+            container.innerHTML = `
+                <p class="text-[9px] text-emerald-400 font-bold text-center py-4 uppercase tracking-tighter">
+                    <i class="fas fa-check-circle mr-1"></i> Stock bajo control
+                </p>`;
+        }
+    }
+
+    
+    window.cargarReporte = (url) => {
+        document.getElementById('visor-inferior').src = url;
+    };
+
+    const rol = localStorage.getItem("userRol");
+
+    if (rol === "VENDEDOR") {
+        const btn = document.getElementById("btn-reportes");
+        if(btn) btn.classList.add("bloqueado");
+        
+        const btnPrivados = document.getElementById("btn-privados");
+        if(btnPrivados) {
+            btnPrivados.classList.add("bloqueado");
+            btnPrivados.onclick = null; 
+        }
+    }
+
+    window.abrirDatosPrivados = function() {
+        if (rol !== "VENDEDOR") window.top.location.href = 'datos_personales.html';
+    };
+</script>
+</body>
+</html>

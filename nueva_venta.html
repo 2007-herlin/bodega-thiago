@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thiago POS | Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root { --bg: #0b121f; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg); color: #f1f5f9; font-size: 10px; overflow-y: auto; }
+        .input-compact { background: #020617; border: 1px solid #1e293b; color: white; padding: 4px 8px; font-size: 10px; border-radius: 4px; outline: none; width: 100%; }
+        .glass-panel { background: rgba(17, 24, 39, 0.8); border: 1px solid rgba(255,255,255,0.05); }
+        .btn-pay.active, .btn-doc.active { border-color: #3b82f6; background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
+        .btn-qty { background: #1e293b; width: 18px; height: 18px; border-radius: 3px; display: flex; align-items: center; justify-content: center; }
+        
+        #notification-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: #1e293b; color: white; padding: 12px 20px; border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); font-weight: bold; font-size: 11px; min-width: 280px; animation: slideIn 0.3s ease-out; border-left: 5px solid #3b82f6; }
+        .toast.success { border-color: #10b981; }
+        .toast.error { border-color: #ef4444; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body class="p-2">
+
+    <div id="notification-container"></div>
+
+    <div class="max-w-6xl mx-auto space-y-3">
+        <div class="glass-panel p-2 rounded-lg flex justify-between items-center sticky top-0 z-[100]">
+            <div class="flex gap-3 items-center">
+                <span class="font-black text-blue-500 uppercase italic">Thiago venta </span>
+                <div class="flex bg-slate-900 rounded border border-white/5 p-0.5">
+                    <button id="btnBoleta" onclick="validarYGenerar('boleta')" class="btn-doc active px-3 py-1 rounded text-[9px] font-bold transition-all">BOLETA</button>
+                    <button id="btnFactura" onclick="validarYGenerar('factura')" class="btn-doc px-3 py-1 rounded text-[9px] font-bold transition-all ml-1">FACTURA</button>
+                </div>
+                <input type="date" id="fechaVenta" class="input-compact !w-28">
+                <span id="numDoc" class="font-mono text-blue-400 font-bold bg-blue-500/10 px-2 py-1 rounded tracking-tighter">B001-0001</span>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="limpiarTodo()" class="bg-slate-700 hover:bg-slate-600 px-3 py-1 rounded font-bold flex items-center gap-1 transition-all"><i class="fas fa-trash-alt"></i> Limpiar</button>
+                <button onclick="enviarWhatsApp()" class="bg-emerald-600 hover:bg-emerald-500 px-3 py-1 rounded font-bold flex items-center gap-1 transition-all"><i class="fab fa-whatsapp"></i> WhatsApp</button>
+                <button onclick="guardarVenta()" class="bg-blue-600 hover:bg-blue-500 px-4 py-1 rounded font-bold uppercase transition-all"><i class="fas fa-save"></i> Guardar</button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-3">
+            <div class="col-span-12 lg:col-span-8 space-y-2">
+                <div class="glass-panel rounded-lg min-h-[400px]">
+                    <div class="p-2 border-b border-white/5">
+                        <input type="text" id="mainSearch" oninput="liveSearch(this.value)" placeholder="BUSCAR PRODUCTO..." class="input-compact py-2 text-xs font-bold uppercase">
+                        <div id="resultsContainer" class="absolute bg-slate-900 border border-blue-500 w-[45%] z-50 hidden rounded-b shadow-2xl"></div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="bg-slate-800/50 text-[9px] text-slate-400 uppercase">
+                                <tr>
+                                    <th class="p-2">Cód</th>
+                                    <th class="p-2">Producto</th>
+                                    <th class="p-2 text-center w-24">Cantidad</th>
+                                    <th class="p-2 text-right">Unit.</th>
+                                    <th class="p-2 text-right">Total</th>
+                                    <th class="p-2 w-8"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="cart-items"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-span-12 lg:col-span-4 space-y-3">
+                <div class="glass-panel p-3 rounded-lg space-y-2 relative">
+                    <p class="font-bold text-blue-500 text-[9px] uppercase tracking-widest">Cliente</p>
+                    <div class="relative">
+                        <input type="text" id="clienteDNI" oninput="buscarCliente(this.value, 'id')" placeholder="DNI / RUC (REQUERIDO)" class="input-compact font-mono">
+                        <input type="text" id="clienteNombre" oninput="buscarCliente(this.value, 'nombre')" placeholder="NOMBRE (REQUERIDO)" class="input-compact uppercase mt-2">
+                        <div id="clienteResults" class="absolute bg-slate-900 border border-blue-500 w-full z-[110] hidden rounded shadow-2xl max-h-40 overflow-y-auto"></div>
+                    </div>
+                    <input type="text" id="clienteTelf" placeholder="CELULAR (WHATSAPP)" class="input-compact">
+                </div>
+
+                <div class="glass-panel p-4 rounded-lg border-t-2 border-blue-600 space-y-3">
+                    <div class="grid grid-cols-3 gap-1">
+                        <button onclick="setEstado('PAGADO', this)" class="btn-pay active p-2 border border-white/5 rounded text-[8px] font-bold">CONTADO</button>
+                        <button onclick="setEstado('PARCIAL', this)" class="btn-pay p-2 border border-white/5 rounded text-[8px] font-bold">A CUENTA</button>
+                        <button onclick="setEstado('FIADO', this)" class="btn-pay p-2 border border-white/5 rounded text-[8px] font-bold">FIADO</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 bg-black/30 p-2 rounded">
+                        <div>
+                            <label class="text-[8px] text-slate-400 uppercase">Recibido S/</label>
+                            <input type="number" id="montoRecibido" oninput="calcularTodo()" class="input-compact text-emerald-400 font-bold text-right" value="0">
+                        </div>
+                        <div>
+                            <label class="text-[8px] text-slate-400 uppercase">A Cuenta S/</label>
+                            <input type="number" id="aCuenta" oninput="calcularTodo()" class="input-compact text-right" value="0">
+                        </div>
+                    </div>
+
+                    <div class="space-y-1 font-bold uppercase text-[10px]">
+                        <div class="flex justify-between text-slate-400">
+                            <span>Subtotal (Base)</span><span id="sub-val">S/ 0.00</span>
+                        </div>
+                        <div class="flex justify-between text-slate-400 border-b border-white/5 pb-1">
+                            <span>IGV (18%)</span><span id="igv-val">S/ 0.00</span>
+                        </div>
+                        <div class="flex justify-between text-red-400 py-1">
+                            <span>Deuda Pendiente</span><span id="deuda-val">S/ 0.00</span>
+                        </div>
+                        <div class="flex justify-between text-emerald-400 py-1">
+                            <span>Vuelto</span><span id="vuelto-val">S/ 0.00</span>
+                        </div>
+                        <div class="flex justify-between items-end pt-2 text-white">
+                            <span class="italic font-black">Total Neto</span>
+                            <span id="total-grand" class="text-3xl font-mono font-black tracking-tighter">S/ 0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script type="module">
+    import { db, collection, addDoc, doc, updateDoc, increment, getDocs, setDoc } from "./firebase-config.js";
+
+    let productosDB = []; 
+    let clientesDB = []; // Almacén local de clientes
+    let estadoVenta = "PAGADO";
+
+    window.notificar = (msg, tipo) => {
+        const container = document.getElementById('notification-container');
+        const toast = document.createElement('div');
+        toast.className = `toast ${tipo === 'success' ? 'success' : 'error'}`;
+        toast.innerHTML = `<i class="fas ${tipo === 'success' ? 'fa-check-circle' : 'fa-exclamation-triangle'} mr-2"></i> ${msg.toUpperCase()}`;
+        container.appendChild(toast);
+        setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3500);
+    };
+
+   async function cargarInventario() {
+    try {
+        const snap = await getDocs(collection(db, "inventario"));
+        productosDB = snap.docs.map(d => ({
+            id: d.id,
+            nombre: d.data().nombre || "SIN NOMBRE",
+            pv: parseFloat(d.data().venta || 0), 
+            stk: d.data().stk || 0,           
+            sku: d.data().sku || d.id || "S/N",
+            
+            isInactive: d.data().isInactive === true 
+        }));
+        notificar("Sincronización completa", "success");
+    } catch (e) { notificar("Error de conexión", "error"); }
+} 
+
+  
+    async function cargarClientes() {
+        try {
+            const snap = await getDocs(collection(db, "clientes"));
+            clientesDB = snap.docs.map(d => ({
+                id: d.id,
+                nombre: d.data().nombre || "",
+                telefono: d.data().telefono || ""
+            }));
+        } catch (e) { console.error("Error clientes", e); }
+    }
+
+ 
+    window.buscarCliente = (val, campo) => {
+        const res = document.getElementById('clienteResults');
+        if (!val || val.length < 2) { res.classList.add('hidden'); return; }
+
+        const term = val.toUpperCase();
+        const matches = clientesDB.filter(c => {
+            const valorAFiltrar = campo === 'id' ? c.id : c.nombre;
+            return valorAFiltrar.toUpperCase().includes(term);
+        });
+
+        if (matches.length > 0) {
+            res.innerHTML = matches.map(c => `
+                <div onclick="seleccionarCliente('${c.id}', '${c.nombre}', '${c.telefono}')" 
+                     class="p-2 border-b border-white/5 cursor-pointer hover:bg-blue-600 flex justify-between items-center text-[10px]">
+                    <div>
+                        <span class="font-bold text-white">${c.nombre.toUpperCase()}</span><br>
+                        <span class="text-blue-400 font-mono">${c.id}</span>
+                    </div>
+                </div>
+            `).join('');
+            res.classList.remove('hidden');
+        } else {
+            res.classList.add('hidden');
+        }
+    };
+
+    window.seleccionarCliente = (id, nombre, telf) => {
+        document.getElementById('clienteDNI').value = id;
+        document.getElementById('clienteNombre').value = nombre;
+        document.getElementById('clienteTelf').value = telf;
+        document.getElementById('clienteResults').classList.add('hidden');
+    };
+
+    window.calcularTodo = () => {
+        let subtotalBase = 0;
+        document.querySelectorAll('.subtotal').forEach(el => subtotalBase += parseFloat(el.innerText.replace('S/ ', '')));
+        
+        const igv = subtotalBase * 0.18;
+        const totalNeto = subtotalBase + igv;
+        const aCuenta = parseFloat(document.getElementById('aCuenta').value) || 0;
+        const recibido = parseFloat(document.getElementById('montoRecibido').value) || 0;
+
+        document.getElementById('sub-val').innerText = `S/ ${subtotalBase.toFixed(2)}`;
+        document.getElementById('igv-val').innerText = `S/ ${igv.toFixed(2)}`;
+        document.getElementById('total-grand').innerText = `S/ ${totalNeto.toFixed(2)}`;
+        
+        const deuda = (estadoVenta === 'PAGADO') ? 0 : (totalNeto - aCuenta);
+        document.getElementById('deuda-val').innerText = `S/ ${Math.max(0, deuda).toFixed(2)}`;
+        document.getElementById('vuelto-val').innerText = `S/ ${Math.max(0, recibido - totalNeto).toFixed(2)}`;
+    };
+
+    window.validarYGenerar = (tipo) => {
+        const dni = document.getElementById('clienteDNI').value.trim();
+        const nom = document.getElementById('clienteNombre').value.trim();
+        const items = document.querySelectorAll('#cart-items tr').length;
+
+        if(!dni || !nom) return notificar("Faltan datos del cliente", "error");
+        if(items === 0) return notificar("El carrito está vacío", "error");
+
+        const data = {
+            nroDoc: document.getElementById('numDoc').innerText,
+            fecha: document.getElementById('fechaVenta').value,
+            cliente: nom.toUpperCase(),
+            documento: dni,
+            subtotal: document.getElementById('sub-val').innerText,
+            igv: document.getElementById('igv-val').innerText,
+            total: document.getElementById('total-grand').innerText,
+            deuda: document.getElementById('deuda-val').innerText,
+            productos: Array.from(document.querySelectorAll('#cart-items tr')).map(row => ({
+                nombre: row.cells[1].innerText,
+                cant: row.querySelector('.qty').innerText,
+                total: row.querySelector('.subtotal').innerText
+            }))
+        };
+
+        localStorage.setItem('datosImpresion', JSON.stringify(data));
+        window.open(`${tipo}.html`, '_blank');
+        notificar(`Generando ${tipo}`, "success");
+    };
+
+    window.guardarVenta = async function() {
+        const dni = document.getElementById('clienteDNI').value.trim();
+        const nom = document.getElementById('clienteNombre').value.trim();
+        const filas = document.querySelectorAll('#cart-items tr');
+
+        if(!dni || !nom || filas.length === 0) return notificar("Datos incompletos para guardar", "error");
+
+        const btn = event.currentTarget;
+        btn.disabled = true;
+
+        try {
+            const ticket = document.getElementById('numDoc').innerText;
+            const totalV = parseFloat(document.getElementById('total-grand').innerText.replace('S/ ', ''));
+
+            for (let row of filas) {
+                const idProd = row.dataset.id;
+                const cant = parseInt(row.querySelector('.qty').innerText);
+                await addDoc(collection(db, "salidas"), {
+                    fecha: new Date().toISOString(),
+                    ticket: ticket,
+                    nombre: row.cells[1].innerText,
+                    cantidad: cant,
+                    total: parseFloat(row.querySelector('.subtotal').innerText.replace('S/ ', '')),
+                    codigo: row.cells[0].innerText
+                });
+                await updateDoc(doc(db, "inventario", idProd), { stk: increment(-cant) });
+            }
+
+            await setDoc(doc(db, "clientes", dni), {
+                id: dni, nombre: nom.toUpperCase(), 
+                telefono: document.getElementById('clienteTelf').value,
+                consumo: increment(totalV),
+                deuda: increment(parseFloat(document.getElementById('deuda-val').innerText.replace('S/ ', '')))
+            }, { merge: true });
+
+            notificar("Venta exitosa", "success");
+            await cargarInventario();
+            await cargarClientes(); 
+        } catch (e) { notificar("Error ", "error"); }
+        btn.disabled = false;
+    };
+
+    window.enviarWhatsApp = () => {
+        const telf = document.getElementById('clienteTelf').value.trim();
+        if(!telf) return notificar("Ingrese número de celular", "error");
+        
+        let msj = `*BODEGA THIAGO - RECIBO DE COMPRA*%0A`;
+        msj += `*Doc:* ${document.getElementById('numDoc').innerText}%0A`;
+        msj += `*Cliente:* ${document.getElementById('clienteNombre').value.toUpperCase()}%0A`;
+        msj += `--------------------------%0A`;
+        document.querySelectorAll('#cart-items tr').forEach(row => {
+            msj += `${row.querySelector('.qty').innerText} x ${row.cells[1].innerText} = ${row.querySelector('.subtotal').innerText}%0A`;
+        });
+        msj += `--------------------------%0A`;
+        msj += `*TOTAL NETO: ${document.getElementById('total-grand').innerText}*%0A`;
+        msj += `¡Gracias por su compra!`;
+        
+        window.open(`https://wa.me/51${telf.replace(/\D/g,'')}?text=${msj}`, '_blank');
+    };
+
+    window.addItem = (id) => {
+        const p = productosDB.find(x => x.id === id);
+        const tbody = document.getElementById('cart-items');
+        let exist = document.querySelector(`tr[data-id="${id}"]`);
+        if(exist) { window.changeQty(id, 1); } 
+        else {
+            const row = document.createElement('tr');
+            row.dataset.id = p.id; row.dataset.precio = p.pv;
+            row.className = "border-b border-white/5 hover:bg-white/5";
+            row.innerHTML = `<td class="p-2 font-mono text-blue-400">${p.sku}</td><td class="p-2 font-bold uppercase text-white">${p.nombre}</td><td class="p-2"><div class="flex items-center justify-center gap-2"><button onclick="changeQty('${p.id}', -1)" class="btn-qty">-</button><span class="qty font-bold">1</span><button onclick="changeQty('${p.id}', 1)" class="btn-qty">+</button></div></td><td class="p-2 text-right">S/ ${p.pv.toFixed(2)}</td><td class="p-2 text-right font-bold text-blue-400 subtotal">S/ ${p.pv.toFixed(2)}</td><td class="p-2 text-center"><button onclick="this.closest('tr').remove(); calcularTodo();" class="text-red-900">X</button></td>`;
+            tbody.appendChild(row);
+        }
+        document.getElementById('mainSearch').value = '';
+        document.getElementById('resultsContainer').classList.add('hidden');
+        window.calcularTodo();
+    };
+
+    window.changeQty = (id, val) => {
+        const row = document.querySelector(`tr[data-id="${id}"]`);
+        const qtyEl = row.querySelector('.qty');
+        let n = parseInt(qtyEl.innerText) + val;
+        if(n > 0) {
+            qtyEl.innerText = n;
+            row.querySelector('.subtotal').innerText = `S/ ${(n * parseFloat(row.dataset.precio)).toFixed(2)}`;
+            window.calcularTodo();
+        }
+    };
+
+   window.liveSearch = (val) => {
+    const res = document.getElementById('resultsContainer');
+    if(!val || val.length < 2) { res.classList.add('hidden'); return; }
+
+    
+    const matches = productosDB.filter(p => 
+        (p.nombre.toUpperCase().includes(val.toUpperCase()) || p.sku.toUpperCase().includes(val.toUpperCase())) 
+        && p.isInactive === false
+    );
+
+    if (matches.length > 0) {
+        res.innerHTML = matches.map(p => `
+            <div onclick="addItem('${p.id}')" class="p-2 border-b border-white/5 cursor-pointer hover:bg-blue-600 flex justify-between">
+                <div>
+                    <span class="font-bold">${p.nombre}</span><br>
+                    <span class="text-[8px] text-blue-300">STK: ${p.stk}</span>
+                </div>
+                <span class="font-black">S/ ${p.pv.toFixed(2)}</span>
+            </div>
+        `).join('');
+        res.classList.remove('hidden');
+    } else {
+        res.innerHTML = `<div class="p-2 text-gray-500 text-center uppercase text-[9px]">Sin resultados o producto bloqueado</div>`;
+        res.classList.remove('hidden');
+    }
+};
+
+    window.setEstado = (est, btn) => {
+        estadoVenta = est;
+        document.querySelectorAll('.btn-pay').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        window.calcularTodo();
+    };
+
+    window.limpiarTodo = () => {
+        document.getElementById('cart-items').innerHTML = '';
+        document.querySelectorAll('input').forEach(i => i.value = i.type === 'number' ? '0' : '');
+        document.getElementById('fechaVenta').valueAsDate = new Date();
+        window.calcularTodo();
+        notificar("Pantalla reseteada", "success");
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('fechaVenta').valueAsDate = new Date();
+        cargarInventario();
+        cargarClientes();
+    });
+</script>
+</body>
+</html>
